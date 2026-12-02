@@ -98,3 +98,10 @@ def iniciar_sesion(client, usuario="admin", password=CLAVE_DE_PRUEBA):
 
 def cabecera(token: str) -> dict:
     return {"Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture
+def admin_headers(auth_client, crear_usuario):
+    """Crea el administrador, inicia sesión y devuelve la cabecera Authorization lista para usar."""
+    crear_usuario()
+    return cabecera(iniciar_sesion(auth_client).json()["access_token"])

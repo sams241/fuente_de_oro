@@ -1,7 +1,7 @@
 # Backend Fuente de Oro (FastAPI + MySQL)
 
 API REST del sistema de inventarios. Estado actual: configuración por entorno, conexión a MySQL,
-health checks, errores uniformes, CORS, **usuario administrador y login con JWT**, y pruebas.
+health checks, errores uniformes, CORS, usuario administrador y login con JWT, **CRUD de productos**, y pruebas.
 
 ## Requisitos
 - Python 3.11 o superior (probado con 3.12).
@@ -74,11 +74,34 @@ def algo(usuario = Depends(get_current_user)):
     ...
 ```
 
+## Productos (`/api/v1/productos`)
+Todas las rutas exigen sesión iniciada.
+
+| Ruta | Descripción |
+|---|---|
+| `GET /api/v1/productos` | Lista. Filtros: `activo` (true/false), `q` (texto en el nombre), `limit` (1-200, por defecto 50), `offset`. Responde `{items, total, limit, offset}`. |
+| `POST /api/v1/productos` | Crea (201). Cuerpo: `nombre` y `descripcion` opcional. Queda activo. |
+| `GET /api/v1/productos/{id}` | Consulta uno (también si está inactivo). |
+| `PATCH /api/v1/productos/{id}` | Actualización parcial: `nombre`, `descripcion` (null la borra) y `activo`. Desactivar = `{"activo": false}`. |
+
+Reglas: nombre de 1 a 50 caracteres, único sin importar mayúsculas ni tildes; descripción hasta 255
+(vacía se guarda como nula); campos desconocidos se rechazan (422). **No existe DELETE**: los productos tienen
+historial, así que se desactivan. Errores: `product_not_found` (404), `duplicate_name` (409), `validation_error` (422).
+
+## Cómo crear un módulo nuevo (proveedores, tiendas, ...)
+Copia el patrón de productos, en este orden:
+1. `app/models.py`: añade el modelo ORM (solo describe la tabla; el esquema lo crean las migraciones).
+2. `app/schemas/<modulo>.py`: `Crear`, `Actualizar` (todos los campos opcionales) y `Out`.
+3. `app/services/<modulo>.py`: reglas de negocio; lanza `AppError` y hace un único `commit` al final.
+4. `app/routers/<modulo>.py`: rutas finas, con `dependencies=[Depends(get_current_user)]` en el `APIRouter`.
+5. `app/main.py`: `app.include_router(...)`.
+6. `tests/test_<modulo>.py`: usa las fixtures `auth_client` y `admin_headers`.
+
 ## Pruebas
 ```bash
 python -m pytest -v
 ```
-Las pruebas de autenticación usan SQLite en memoria y **no tocan tu MySQL**. La prueba
+Las pruebas de autenticación y de productos usan SQLite en memoria y **no tocan tu MySQL**. La prueba
 `test_health_db_con_mysql_real` usa tu MySQL (lo único que lee) y se omite si no está disponible.
 
 ## Estructura
@@ -92,8 +115,9 @@ app/
   rate_limit.py      # bloqueo de intentos fallidos
   dependencies.py    # get_current_user (protege rutas)
   errors.py          # AppError y formato único de error
-  routers/           # health.py, auth.py
-  schemas/           # modelos de entrada/salida de la API
+  routers/           # health.py, auth.py, productos.py (rutas finas)
+  schemas/           # modelos de entrada/salida de la API (comunes.py: Pagina)
+  services/          # lógica de negocio (productos.py)
 scripts/crear_admin.py
 tests/
 ```
