@@ -4,3 +4,6 @@ SQLAlchemy==2.1.9
 PyMySQL==1.2.4
 cryptography==50.0.2
 pydantic-settings==2.16.3
+PyJWT==2.15.1
+argon2-cffi==25.1.0
+python-multipart==0.0.34

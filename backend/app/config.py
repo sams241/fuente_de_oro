@@ -2,7 +2,7 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import SecretStr
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import URL
 
@@ -11,7 +11,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     app_name: str = "Fuente de Oro - API de inventarios"
-    app_version: str = "0.1.0"
+    app_version: str = "0.2.0"
     app_env: Literal["development", "production"] = "development"
 
     db_host: str = "127.0.0.1"
@@ -21,6 +21,22 @@ class Settings(BaseSettings):
     db_name: str = "fuente_de_oro"
 
     cors_origins: str = "http://localhost:5173"
+
+    # Autenticación
+    jwt_secret: SecretStr  # obligatoria, mínimo 32 caracteres
+    access_token_expire_minutes: int = Field(default=720, ge=5, le=10080)
+    login_max_failures: int = Field(default=5, ge=3, le=20)
+    login_lock_minutes: int = Field(default=15, ge=1, le=1440)
+
+    @field_validator("jwt_secret")
+    @classmethod
+    def _validar_jwt_secret(cls, valor: SecretStr) -> SecretStr:
+        secreto = valor.get_secret_value()
+        if len(secreto) < 32:
+            raise ValueError("JWT_SECRET debe tener al menos 32 caracteres")
+        if secreto.upper().startswith("CAMBIAR"):
+            raise ValueError("JWT_SECRET sigue con el valor de ejemplo: genera uno propio (ver .env.example)")
+        return valor
 
     @property
     def database_url(self) -> URL:

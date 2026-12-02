@@ -6,7 +6,8 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
 from app.errors import register_error_handlers
-from app.routers import health
+from app.rate_limit import LoginRateLimiter
+from app.routers import auth, health
 
 
 def create_app() -> FastAPI:
@@ -32,9 +33,16 @@ def create_app() -> FastAPI:
         allow_headers=["Authorization", "Content-Type"],
     )
 
+    app.state.login_limiter = LoginRateLimiter(
+        max_fallos=settings.login_max_failures,
+        bloqueo_segundos=settings.login_lock_minutes * 60,
+    )
+
     register_error_handlers(app)
     app.include_router(health.router)
-    # Los módulos de negocio se montarán aquí bajo el prefijo /api/v1 (productos, compras, ...).
+    app.include_router(auth.router)
+    # Los módulos de negocio se montarán aquí bajo /api/v1 (productos, compras, ...),
+    # protegidos con Depends(get_current_user).
     return app
 
 

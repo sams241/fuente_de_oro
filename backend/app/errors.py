@@ -18,25 +18,39 @@ logger = logging.getLogger("fuente_de_oro")
 class AppError(Exception):
     """Error de negocio controlado. Los servicios lo lanzan con el código HTTP que corresponda."""
 
-    def __init__(self, status_code: int, code: str, message: str, details: list | None = None):
+    def __init__(
+        self,
+        status_code: int,
+        code: str,
+        message: str,
+        details: list | None = None,
+        headers: dict[str, str] | None = None,
+    ):
         super().__init__(message)
         self.status_code = status_code
         self.code = code
         self.message = message
         self.details = details
+        self.headers = headers
 
 
-def _response(status_code: int, code: str, message: str, details: list | None = None) -> JSONResponse:
+def _response(
+    status_code: int,
+    code: str,
+    message: str,
+    details: list | None = None,
+    headers: dict[str, str] | None = None,
+) -> JSONResponse:
     error: dict = {"code": code, "message": message}
     if details:
         error["details"] = details
-    return JSONResponse(status_code=status_code, content={"error": error})
+    return JSONResponse(status_code=status_code, content={"error": error}, headers=headers)
 
 
 def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(AppError)
     async def app_error_handler(_: Request, exc: AppError):
-        return _response(exc.status_code, exc.code, exc.message, exc.details)
+        return _response(exc.status_code, exc.code, exc.message, exc.details, exc.headers)
 
     @app.exception_handler(StarletteHTTPException)
     async def http_error_handler(_: Request, exc: StarletteHTTPException):
