@@ -1,7 +1,7 @@
 # Backend Fuente de Oro (FastAPI + MySQL)
 
 API REST del sistema de inventarios. Estado actual: configuración por entorno, conexión a MySQL,
-health checks, errores uniformes, CORS, usuario administrador y login con JWT, **CRUD de productos**, y pruebas.
+health checks, errores uniformes, CORS, usuario administrador y login con JWT, **CRUD de productos, proveedores y tiendas**, y pruebas.
 
 ## Requisitos
 - Python 3.11 o superior (probado con 3.12).
@@ -88,7 +88,18 @@ Reglas: nombre de 1 a 50 caracteres, único sin importar mayúsculas ni tildes; 
 (vacía se guarda como nula); campos desconocidos se rechazan (422). **No existe DELETE**: los productos tienen
 historial, así que se desactivan. Errores: `product_not_found` (404), `duplicate_name` (409), `validation_error` (422).
 
-## Cómo crear un módulo nuevo (proveedores, tiendas, ...)
+## Proveedores y tiendas (`/api/v1/proveedores`, `/api/v1/tiendas`)
+Mismas 4 rutas y mismas reglas que productos (listar con `activo`, `q`, `limit`, `offset`; crear; consultar; `PATCH`
+para actualizar o desactivar), todas con sesión iniciada y **sin DELETE**. Diferencias con productos:
+- El nombre **no es único**: puede haber dos proveedores o dos tiendas con el mismo nombre (no hay error 409).
+- Nombre de 1 a 120 caracteres; `direccion` hasta 255; las tiendas tienen además `contacto` (hasta 120).
+- `telefono` (hasta 30): solo números, espacios y `+ ( ) - .`, con entre 7 y 15 dígitos. Vacío se guarda como nulo.
+- En `PATCH`, `null` borra `telefono`, `direccion` y `contacto`; `nombre` y `activo` no pueden ser nulos.
+- Errores: `supplier_not_found` / `store_not_found` (404) y `validation_error` (422).
+- Al llamar a la API con `curl`, codifica los acentos en la URL (`curl -G --data-urlencode "q=Plátano" ...`);
+  los navegadores y `fetch` lo hacen solos.
+
+## Cómo crear un módulo nuevo (compras, pedidos, ...)
 Copia el patrón de productos, en este orden:
 1. `app/models.py`: añade el modelo ORM (solo describe la tabla; el esquema lo crean las migraciones).
 2. `app/schemas/<modulo>.py`: `Crear`, `Actualizar` (todos los campos opcionales) y `Out`.
@@ -101,7 +112,7 @@ Copia el patrón de productos, en este orden:
 ```bash
 python -m pytest -v
 ```
-Las pruebas de autenticación y de productos usan SQLite en memoria y **no tocan tu MySQL**. La prueba
+Las pruebas de autenticación y de los CRUD usan SQLite en memoria y **no tocan tu MySQL**. La prueba
 `test_health_db_con_mysql_real` usa tu MySQL (lo único que lee) y se omite si no está disponible.
 
 ## Estructura
@@ -115,9 +126,9 @@ app/
   rate_limit.py      # bloqueo de intentos fallidos
   dependencies.py    # get_current_user (protege rutas)
   errors.py          # AppError y formato único de error
-  routers/           # health.py, auth.py, productos.py (rutas finas)
-  schemas/           # modelos de entrada/salida de la API (comunes.py: Pagina)
-  services/          # lógica de negocio (productos.py)
+  routers/           # health.py, auth.py, productos.py, proveedores.py, tiendas.py (rutas finas)
+  schemas/           # modelos de entrada/salida (comunes.py: Pagina, teléfono, base de PATCH)
+  services/          # lógica de negocio (productos, proveedores, tiendas)
 scripts/crear_admin.py
 tests/
 ```

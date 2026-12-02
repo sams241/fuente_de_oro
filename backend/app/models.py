@@ -35,3 +35,24 @@ class Producto(Base):
     nombre: Mapped[str] = mapped_column(String(50), unique=True)
     descripcion: Mapped[str | None] = mapped_column(String(255), nullable=True)
     activo: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class Proveedor(Base):
+    __tablename__ = "proveedor"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    nombre: Mapped[str] = mapped_column(String(120))  # sin restricción de unicidad en la base
+    telefono: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    direccion: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    activo: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class Tienda(Base):
+    __tablename__ = "tienda"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    nombre: Mapped[str] = mapped_column(String(120))  # sin restricción de unicidad en la base
+    contacto: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    telefono: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    direccion: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    activo: Mapped[bool] = mapped_column(Boolean, default=True)

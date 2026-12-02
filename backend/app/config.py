@@ -11,7 +11,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     app_name: str = "Fuente de Oro - API de inventarios"
-    app_version: str = "0.3.0"
+    app_version: str = "0.4.0"
     app_env: Literal["development", "production"] = "development"
 
     db_host: str = "127.0.0.1"
