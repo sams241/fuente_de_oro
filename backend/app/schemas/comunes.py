@@ -1,10 +1,25 @@
 """Esquemas y utilidades reutilizables por todos los módulos."""
 import re
-from typing import ClassVar, Generic, TypeVar
+from datetime import datetime, timezone
+from decimal import Decimal
+from typing import Annotated, ClassVar, Generic, TypeVar
 
-from pydantic import BaseModel, ConfigDict, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, PlainSerializer, field_validator, model_validator
 
 T = TypeVar("T")
+
+# Dinero en pesos: entra como número o texto con 2 decimales y sale como número JSON (p. ej. 18000.5).
+Dinero = Annotated[Decimal, PlainSerializer(lambda v: float(v), return_type=float, when_used="json")]
+
+# La base guarda UTC sin zona; en la API sale con "Z" para que ningún cliente lo confunda con hora local.
+FechaHoraUTC = Annotated[
+    datetime,
+    PlainSerializer(
+        lambda d: d.replace(tzinfo=timezone.utc).isoformat().replace("+00:00", "Z"),
+        return_type=str,
+        when_used="json",
+    ),
+]
 
 
 class Pagina(BaseModel, Generic[T]):

@@ -1,4 +1,5 @@
 import os
+import warnings
 
 # Antes de importar la app: las pruebas usan SU PROPIO secreto, nunca el del .env.
 os.environ["JWT_SECRET"] = "secreto-solo-para-pruebas-0123456789-abcdefghij"
@@ -8,6 +9,7 @@ if not os.path.exists(".env"):  # sin .env (p. ej. clon nuevo) las pruebas igual
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy.exc import SAWarning
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -20,6 +22,9 @@ from app.rate_limit import LoginRateLimiter
 from app.security import hash_password
 
 CLAVE_DE_PRUEBA = "clave-segura-123"
+
+# SQLite no tiene Decimal nativo (MySQL sí): el aviso es ruido en las pruebas.
+warnings.filterwarnings("ignore", message=".*support Decimal objects natively.*", category=SAWarning)
 
 
 @pytest.fixture

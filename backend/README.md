@@ -1,7 +1,7 @@
 # Backend Fuente de Oro (FastAPI + MySQL)
 
 API REST del sistema de inventarios. Estado actual: configuración por entorno, conexión a MySQL,
-health checks, errores uniformes, CORS, usuario administrador y login con JWT, **CRUD de productos, proveedores y tiendas**, y pruebas.
+health checks, errores uniformes, CORS, usuario administrador y login con JWT, CRUD de productos, proveedores y tiendas, **compras con entrada a Bodega**, y pruebas.
 
 ## Requisitos
 - Python 3.11 o superior (probado con 3.12).
@@ -99,7 +99,44 @@ para actualizar o desactivar), todas con sesión iniciada y **sin DELETE**. Dife
 - Al llamar a la API con `curl`, codifica los acentos en la URL (`curl -G --data-urlencode "q=Plátano" ...`);
   los navegadores y `fetch` lo hacen solos.
 
-## Cómo crear un módulo nuevo (compras, pedidos, ...)
+## Compras (`/api/v1/compras`)
+Todas las rutas exigen sesión iniciada. **Registrar una compra** crea la compra, sus líneas y una
+`ENTRADA_COMPRA` por línea en la Bodega, **en una sola transacción**: o queda todo o no queda nada.
+
+| Ruta | Descripción |
+|---|---|
+| `POST /api/v1/compras` | Registra una compra (201) y devuelve el documento con sus líneas, subtotales y totales. |
+| `GET /api/v1/compras` | Lista (más recientes primero) con `proveedor_id`, `desde`, `hasta` (AAAA-MM-DD, inclusive), `limit`, `offset`. Cada fila trae líneas, bolsas y valor total. |
+| `GET /api/v1/compras/{id}` | Consulta una compra con todas sus líneas. |
+
+Cuerpo de `POST`: `proveedor_id`, `lineas` (obligatorios) y, opcionales, `fecha`, `referencia` (hasta 60, p. ej. número
+de factura) y `observaciones` (hasta 500). Cada línea: `producto_id`, `cantidad_bolsas` y `precio_compra_unitario`.
+```json
+{"proveedor_id": 1, "referencia": "FAC-001",
+ "lineas": [{"producto_id": 3, "cantidad_bolsas": 100, "precio_compra_unitario": 18000},
+            {"producto_id": 4, "cantidad_bolsas": 60,  "precio_compra_unitario": 24000.50}]}
+```
+
+Reglas:
+- Proveedor y productos deben **existir y estar activos**; si no, 422 (`invalid_supplier`, o `invalid_products` con el detalle
+  por línea) y no se guarda nada.
+- De 1 a 50 líneas, sin productos repetidos. Cantidad: entero de 1 a 1.000.000. Precio por bolsa: mayor que 0, máximo 2 decimales
+  (se acepta como número o como texto). El precio queda en la línea de **esa** compra, no en el producto.
+- `fecha` es la fecha de negocio (hora de Colombia, UTC-5); si se omite es hoy y **no puede ser futura**. Una compra de otro día
+  registra su movimiento a las 12:00 de Colombia de esa fecha, para que el historial la ubique en el día correcto.
+- Dinero: sale como número en pesos (p. ej. `19000.5`); las horas (`creado_en`) salen en UTC con `Z`.
+- **No hay PATCH ni DELETE**: una compra ya movió inventario. Un error de digitación se corregirá con una anulación (pendiente).
+- Requiere que existan las ubicaciones del seed; si falta `Bodega` responde 500 `location_missing` y no guarda nada.
+- Errores: `invalid_supplier`, `invalid_products`, `invalid_range` (desde > hasta), `validation_error` (422), `purchase_not_found` (404).
+
+Comprobar el inventario después de comprar (SQL, mientras no exista el endpoint de existencias de la entrega 4.5):
+```sql
+SELECT * FROM v_existencias WHERE ubicacion = 'Bodega';
+```
+Limitación conocida: nada impide registrar dos veces la misma compra si se envía dos veces. Se resolverá con una clave de
+idempotencia (migración futura).
+
+## Cómo crear un módulo nuevo (pedidos, entregas, ...)
 Copia el patrón de productos, en este orden:
 1. `app/models.py`: añade el modelo ORM (solo describe la tabla; el esquema lo crean las migraciones).
 2. `app/schemas/<modulo>.py`: `Crear`, `Actualizar` (todos los campos opcionales) y `Out`.
@@ -112,7 +149,7 @@ Copia el patrón de productos, en este orden:
 ```bash
 python -m pytest -v
 ```
-Las pruebas de autenticación y de los CRUD usan SQLite en memoria y **no tocan tu MySQL**. La prueba
+Las pruebas de autenticación, de los CRUD y de compras usan SQLite en memoria y **no tocan tu MySQL**. La prueba
 `test_health_db_con_mysql_real` usa tu MySQL (lo único que lee) y se omite si no está disponible.
 
 ## Estructura
@@ -126,9 +163,10 @@ app/
   rate_limit.py      # bloqueo de intentos fallidos
   dependencies.py    # get_current_user (protege rutas)
   errors.py          # AppError y formato único de error
-  routers/           # health.py, auth.py, productos.py, proveedores.py, tiendas.py (rutas finas)
+  routers/           # health.py, auth.py, productos.py, proveedores.py, tiendas.py, compras.py (rutas finas)
   schemas/           # modelos de entrada/salida (comunes.py: Pagina, teléfono, base de PATCH)
-  services/          # lógica de negocio (productos, proveedores, tiendas)
+  services/          # lógica de negocio (productos, proveedores, tiendas, compras)
+  tiempo.py          # hora de Colombia (UTC-5) y fechas de movimientos
 scripts/crear_admin.py
 tests/
 ```
@@ -137,4 +175,6 @@ tests/
 - Reglas de negocio: lanzar `AppError(status, code, mensaje)` desde los servicios.
 - Cada operación de negocio hace un único `db.commit()` al final; si algo falla antes, no se guarda nada.
 - Rutas de negocio bajo `/api/v1/...` y protegidas con `Depends(get_current_user)`; `/health` queda en la raíz.
-- Fechas de negocio las decide el backend en hora de Colombia; la base guarda las horas en UTC.
+- Fechas de negocio las decide el backend en hora de Colombia (`app/tiempo.py`); la base guarda las horas en UTC.
+- Las operaciones que mueven inventario (compras, traslados, entregas) crean documento, líneas y movimientos en una
+  sola transacción, con `flush()` para obtener ids y un único `commit()`; ante cualquier error, `rollback()`.
