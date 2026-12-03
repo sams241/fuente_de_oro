@@ -1,0 +1,421 @@
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: Arial, sans-serif;
+  background: #f4f6f5;
+  color: #26332d;
+}
+
+.app-layout {
+  display: flex;
+  min-height: 100vh;
+}
+
+/* Menú lateral */
+
+.sidebar {
+  width: 250px;
+  background: #173c2d;
+  color: white;
+  padding: 25px 18px;
+  display: flex;
+  flex-direction: column;
+}
+
+.sidebar-brand {
+  margin-bottom: 40px;
+}
+
+.sidebar-brand h2 {
+  font-size: 20px;
+  letter-spacing: 1px;
+}
+
+.sidebar-brand span {
+  font-size: 12px;
+  color: #b8d0c1;
+}
+
+.sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.nav-link {
+  color: #dce9e1;
+  text-decoration: none;
+  padding: 12px;
+  border-radius: 7px;
+  transition: 0.2s;
+}
+
+.nav-link:hover,
+.nav-link.active {
+  background: #2d6349;
+  color: white;
+}
+
+.sidebar-footer {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  color: #b8d0c1;
+  font-size: 12px;
+}
+
+/* Contenido principal */
+
+.main-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.header {
+  background: white;
+  padding: 20px 30px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #e5eae6;
+}
+
+.header h2 {
+  font-size: 19px;
+}
+
+.header p {
+  font-size: 13px;
+  color: #7b8980;
+  margin-top: 5px;
+}
+
+.header-user {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.header-user strong,
+.header-user small {
+  display: block;
+}
+
+.header-user strong {
+  font-size: 13px;
+}
+
+.header-user small {
+  font-size: 11px;
+  color: #7b8980;
+  margin-top: 4px;
+}
+
+.user-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #dcebe1;
+  color: #24563b;
+  display: grid;
+  place-items: center;
+  font-weight: bold;
+}
+
+.page-content {
+  padding: 30px;
+}
+
+/* Dashboard */
+
+.page-title {
+  margin-bottom: 25px;
+}
+
+.page-title h1 {
+  font-size: 25px;
+}
+
+.page-title p {
+  color: #7b8980;
+  margin-top: 7px;
+  font-size: 14px;
+}
+
+.dashboard-cards {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+}
+
+.stat-card,
+.dashboard-section {
+  background: white;
+  padding: 22px;
+  border-radius: 10px;
+  border: 1px solid #e5eae6;
+}
+
+.stat-card span {
+  font-size: 13px;
+  color: #718078;
+}
+
+.stat-card h2 {
+  font-size: 27px;
+  margin: 15px 0 8px;
+  color: #24563b;
+}
+
+.stat-card small {
+  font-size: 12px;
+  color: #89958e;
+}
+
+.dashboard-section {
+  margin-top: 25px;
+  min-height: 180px;
+}
+
+.dashboard-section h2 {
+  font-size: 17px;
+  margin-bottom: 20px;
+}
+
+.dashboard-section p {
+  color: #89958e;
+  font-size: 14px;
+}
+
+@media (max-width: 1000px) {
+  .dashboard-cards {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 650px) {
+  .sidebar {
+    width: 175px;
+    padding: 15px 10px;
+  }
+
+  .header {
+    padding: 15px;
+  }
+
+  .header-user {
+    display: none;
+  }
+
+  .page-content {
+    padding: 15px;
+  }
+
+  .dashboard-cards {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+/* Módulo de productos */
+
+.products-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  padding: 20px;
+}
+
+.products-toolbar h2 {
+  font-size: 17px;
+}
+
+.products-toolbar p {
+  color: #89958e;
+  font-size: 12px;
+  margin-top: 6px;
+}
+
+.products-search {
+  padding: 0 20px 18px;
+}
+
+.products-search input {
+  width: 100%;
+  max-width: 380px;
+  padding: 11px 13px;
+  border: 1px solid #dce3dd;
+  border-radius: 6px;
+  font-size: 13px;
+  outline: none;
+}
+
+.products-search input:focus,
+.form-group input:focus,
+.form-group textarea:focus {
+  border-color: #39815a;
+}
+
+.product-description {
+  display: block;
+  color: #89958e;
+  font-size: 11px;
+  margin-top: 5px;
+}
+
+.status-inactive {
+  background: #edf0ed;
+  color: #66736a;
+}
+
+.action-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.edit-button,
+.toggle-button {
+  border: 1px solid #dce3dd;
+  background: white;
+  padding: 7px 10px;
+  border-radius: 5px;
+  cursor: pointer;
+  font-size: 11px;
+}
+
+.edit-button {
+  color: #24563b;
+}
+
+.toggle-button {
+  color: #946200;
+}
+
+.edit-button:hover,
+.toggle-button:hover {
+  background: #f2f6f3;
+}
+
+.empty-message {
+  text-align: center;
+  padding: 30px;
+  color: #89958e;
+}
+
+/* Ventana modal */
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(20, 35, 27, 0.55);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+  z-index: 100;
+}
+
+.product-modal {
+  width: 100%;
+  max-width: 500px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: white;
+  border-radius: 12px;
+  padding: 25px;
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 25px;
+}
+
+.modal-header h2 {
+  font-size: 20px;
+}
+
+.modal-header p {
+  color: #89958e;
+  font-size: 13px;
+  margin-top: 6px;
+}
+
+.close-button {
+  border: none;
+  background: transparent;
+  font-size: 27px;
+  color: #718078;
+  cursor: pointer;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 17px;
+}
+
+.form-group label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.form-group input,
+.form-group textarea {
+  width: 100%;
+  padding: 11px;
+  border: 1px solid #dce3dd;
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+.form-group textarea {
+  resize: vertical;
+}
+
+.form-error {
+  color: #b42318;
+  font-size: 13px;
+  margin-bottom: 15px;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 25px;
+}
+
+.cancel-button {
+  background: white;
+  border: 1px solid #dce3dd;
+  border-radius: 6px;
+  padding: 11px 16px;
+  cursor: pointer;
+}
+
+@media (max-width: 650px) {
+  .products-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .action-buttons {
+    flex-direction: column;
+  }
+
+  .product-modal {
+    padding: 18px;
+  }
+}
