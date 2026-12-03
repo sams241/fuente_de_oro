@@ -419,3 +419,393 @@ body {
     padding: 18px;
   }
 }
+
+
+/* Módulo de proveedores */
+
+.provider-filters {
+  display: flex;
+  gap: 12px;
+  padding: 0 20px 18px;
+}
+
+.provider-filters input,
+.provider-filters select,
+.form-group select {
+  padding: 11px 13px;
+  border: 1px solid #dce3dd;
+  border-radius: 6px;
+  background: white;
+  font-size: 13px;
+  outline: none;
+}
+
+.provider-filters input {
+  width: 100%;
+  max-width: 380px;
+}
+
+.provider-filters select {
+  min-width: 190px;
+}
+
+.provider-filters input:focus,
+.provider-filters select:focus,
+.form-group select:focus {
+  border-color: #39815a;
+}
+
+.form-group select {
+  width: 100%;
+}
+
+@media (max-width: 650px) {
+  .provider-filters {
+    flex-direction: column;
+  }
+
+  .provider-filters input,
+  .provider-filters select {
+    max-width: none;
+    width: 100%;
+  }
+}
+
+/* Módulo de compras */
+
+.page-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.page-heading h1 {
+  margin: 0 0 6px;
+}
+
+.page-heading p {
+  margin: 0;
+  color: #777;
+}
+
+.primary-button,
+.secondary-button {
+  border: none;
+  border-radius: 7px;
+  padding: 11px 16px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.primary-button {
+  background: #176b45;
+  color: white;
+}
+
+.primary-button:hover {
+  background: #105536;
+}
+
+.secondary-button {
+  background: #e6f2eb;
+  color: #176b45;
+}
+
+.purchase-modal {
+  background: white;
+  width: 95%;
+  max-width: 950px;
+  max-height: 90vh;
+  overflow-y: auto;
+  border-radius: 12px;
+  padding: 24px;
+}
+
+.purchase-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+
+.purchase-details-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin: 25px 0 15px;
+}
+
+.purchase-details-heading h3 {
+  margin: 0;
+}
+
+.purchase-line {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1.2fr 1.2fr 30px;
+  gap: 12px;
+  align-items: end;
+  padding: 15px 0;
+  border-bottom: 1px solid #e8e8e8;
+}
+
+.purchase-line .form-group {
+  min-width: 0;
+}
+
+.purchase-line input,
+.purchase-line select,
+.purchase-modal textarea {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.purchase-line-total {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding-bottom: 11px;
+}
+
+.purchase-line-total label {
+  font-size: 13px;
+  color: #777;
+}
+
+.purchase-line-total strong {
+  font-size: 14px;
+}
+
+.remove-line-button {
+  border: none;
+  background: #fdeaea;
+  color: #b42318;
+  border-radius: 6px;
+  height: 35px;
+  cursor: pointer;
+  font-size: 20px;
+}
+
+.purchase-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #edf5ef;
+  padding: 17px;
+  border-radius: 8px;
+  margin-top: 20px;
+  color: #174d35;
+}
+
+.purchase-total strong {
+  font-size: 20px;
+}
+
+.purchase-information {
+  margin: 20px 0;
+  line-height: 1.6;
+}
+
+@media (max-width: 750px) {
+  .page-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .purchase-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .purchase-line {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .purchase-line-total {
+    padding-bottom: 0;
+  }
+
+  .remove-line-button {
+    width: 35px;
+  }
+}
+
+/* Módulo de pedidos */
+
+.primary-button,
+.secondary-button {
+  border: none;
+  border-radius: 7px;
+  padding: 10px 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.primary-button {
+  background: #176b45;
+  color: white;
+}
+
+.primary-button:hover {
+  background: #105536;
+}
+
+.secondary-button {
+  background: #e8f3ed;
+  color: #176b45;
+}
+
+.order-modal {
+  width: 90%;
+  max-width: 850px;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.order-modal .modal-header p {
+  color: #777;
+  margin-top: 5px;
+}
+
+.order-details-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin: 24px 0 15px;
+}
+
+.order-details-header h3 {
+  margin: 0;
+}
+
+.order-line {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.3fr 0.8fr 1fr;
+  gap: 12px;
+  padding: 15px;
+  margin-bottom: 14px;
+  border: 1px solid #e2e8e4;
+  border-radius: 8px;
+  background: #fafcfb;
+}
+
+.order-line .form-group {
+  margin-bottom: 8px;
+}
+
+.order-line-total {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  padding-top: 8px;
+  border-top: 1px solid #e2e8e4;
+}
+
+.order-line-total strong,
+.order-grand-total strong {
+  color: #176b45;
+}
+
+.remove-line-button {
+  position: absolute;
+  top: 5px;
+  right: 7px;
+  border: none;
+  background: transparent;
+  color: #c0392b;
+  font-size: 22px;
+  cursor: pointer;
+}
+
+.order-grand-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px;
+  margin-top: 18px;
+  border-radius: 8px;
+  background: #e8f3ed;
+  font-size: 17px;
+}
+
+.order-summary {
+  margin: 15px 0;
+  line-height: 1.8;
+}
+
+@media (max-width: 700px) {
+  .order-line {
+    grid-template-columns: 1fr;
+  }
+
+  .order-line-total {
+    grid-column: 1;
+  }
+
+  .order-details-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .order-modal {
+    width: 95%;
+    padding: 16px;
+  }
+}
+
+/* Módulo de entregas */
+
+.delivery-modal {
+  width: 95%;
+  max-width: 1000px;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.delivery-modal .modal-header p {
+  color: #777;
+  margin-top: 5px;
+}
+
+.delivery-info {
+  padding: 15px;
+  margin: 18px 0;
+  border-radius: 8px;
+  background: #e8f3ed;
+  color: #176b45;
+}
+
+.delivery-info p {
+  margin-top: 7px;
+  color: #444;
+}
+
+.delivery-quantity-input {
+  width: 85px;
+  padding: 8px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+}
+
+.delivery-quantity-input:disabled {
+  background: #eee;
+  cursor: not-allowed;
+}
+
+.delivery-modal .table-container {
+  overflow-x: auto;
+  margin-bottom: 20px;
+}
+
+@media (max-width: 700px) {
+  .delivery-modal {
+    width: 96%;
+    padding: 14px;
+  }
+
+  .delivery-quantity-input {
+    width: 65px;
+  }
+}

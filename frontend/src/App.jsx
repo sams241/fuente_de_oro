@@ -7,6 +7,11 @@ import Header from "./components/Header";
 import Dashboard from "./pages/Dashboard";
 import Productos from "./pages/Productos";
 import PaginaEnConstruccion from "./pages/PaginaEnConstruccion";
+import Proveedores from "./pages/Proveedores";
+import Tiendas from "./pages/Tiendas";
+import Compras from "./pages/Compras";
+import Pedidos from "./pages/Pedidos";
+import Entregas from "./pages/Entregas";
 
 function App() {
   return (
@@ -23,27 +28,27 @@ function App() {
 
             <Route
               path="/proveedores"
-              element={<PaginaEnConstruccion titulo="Proveedores" />}
+              element={<Proveedores />}
             />
 
             <Route
               path="/tiendas"
-              element={<PaginaEnConstruccion titulo="Tiendas" />}
+              element={<Tiendas titulo="Tiendas" />}
             />
 
             <Route
               path="/compras"
-              element={<PaginaEnConstruccion titulo="Compras" />}
+              element={<Compras titulo="Compras" />}
             />
 
             <Route
               path="/pedidos"
-              element={<PaginaEnConstruccion titulo="Pedidos" />}
+              element={<Pedidos titulo="Pedidos" />}
             />
 
             <Route
               path="/entregas"
-              element={<PaginaEnConstruccion titulo="Entregas" />}
+              element={<Entregas titulo="Entregas" />}
             />
           </Routes>
         </div>
