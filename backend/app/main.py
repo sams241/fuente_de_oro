@@ -7,7 +7,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config import get_settings
 from app.errors import register_error_handlers
 from app.rate_limit import LoginRateLimiter
-from app.routers import auth, compras, health, productos, proveedores, tiendas, traslados, ubicaciones
+from app.routers import (
+    auth, compras, entregas, health, inventario, pedidos, productos, proveedores, reportes, tiendas, traslados, ubicaciones,
+)
 
 
 def create_app() -> FastAPI:
@@ -30,7 +32,8 @@ def create_app() -> FastAPI:
         CORSMiddleware,
         allow_origins=settings.cors_origins_list,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
-        allow_headers=["Authorization", "Content-Type"],
+        allow_headers=["Authorization", "Content-Type", "Idempotency-Key"],
+        expose_headers=["Idempotent-Replayed", "Retry-After"],  # para que el navegador pueda leerlas
     )
 
     app.state.login_limiter = LoginRateLimiter(
@@ -47,8 +50,11 @@ def create_app() -> FastAPI:
     app.include_router(compras.router)
     app.include_router(traslados.router)
     app.include_router(ubicaciones.router)
-    # Siguientes módulos (pedidos, entregas, ...): mismo patrón,
-    # bajo /api/v1 y protegidos con Depends(get_current_user).
+    app.include_router(pedidos.router)
+    app.include_router(entregas.router)
+    app.include_router(inventario.router)
+    app.include_router(reportes.router)
+    # Módulos nuevos: mismo patrón, bajo /api/v1 y protegidos con Depends(get_current_user).
     return app
 
 

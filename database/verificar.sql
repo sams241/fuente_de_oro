@@ -1,7 +1,7 @@
 -- Verificación después de migrar y cargar datos. Ejecutar sobre la base fuente_de_oro.
 SET NAMES utf8mb4;
 
--- 1) Migraciones aplicadas (esperado: 001 a 006).
+-- 1) Migraciones aplicadas (esperado: 001 a 007).
 SELECT version, descripcion FROM schema_migraciones ORDER BY version;
 
 -- 2) Tablas y vistas (esperado: 15 tablas con schema_migraciones, 4 vistas).

@@ -102,8 +102,8 @@ class MovimientoInventario(Base):
     """Libro de movimientos: existencias = suma de `cantidad` por producto y ubicación.
 
     Nunca se edita ni se borra. Entradas positivas, salidas negativas.
-    La columna detalle_entrega_id existe en la base (con su clave foránea, creada por la migración 005);
-    aquí se declara sin ForeignKey hasta que exista el modelo de entregas.
+    Cada movimiento apunta a exactamente una línea de origen (compra, entrega o traslado); la base lo
+    garantiza con restricciones CHECK y claves únicas (migración 005).
     """
 
     __tablename__ = "movimiento_inventario"
@@ -115,7 +115,7 @@ class MovimientoInventario(Base):
     cantidad: Mapped[int] = mapped_column(Integer)
     tipo: Mapped[str] = mapped_column(Enum(*TIPOS_MOVIMIENTO, name="tipo_movimiento"))
     detalle_compra_id: Mapped[int | None] = mapped_column(ForeignKey("detalle_compra.id"), nullable=True)
-    detalle_entrega_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    detalle_entrega_id: Mapped[int | None] = mapped_column(ForeignKey("detalle_entrega.id"), nullable=True)
     detalle_traslado_id: Mapped[int | None] = mapped_column(ForeignKey("detalle_traslado.id"), nullable=True)
 
 
@@ -146,3 +146,61 @@ class DetalleTraslado(Base):
 
     traslado: Mapped["Traslado"] = relationship(back_populates="detalles")
     producto: Mapped["Producto"] = relationship()
+
+
+ESTADOS_PEDIDO = ("ABIERTO", "CERRADO", "CANCELADO")
+
+
+class Pedido(Base):
+    __tablename__ = "pedido"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    tienda_id: Mapped[int] = mapped_column(ForeignKey("tienda.id"))
+    fecha: Mapped[date] = mapped_column(Date)
+    estado: Mapped[str] = mapped_column(Enum(*ESTADOS_PEDIDO, name="estado_pedido"), default="ABIERTO")
+    observaciones: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    creado_en: Mapped[datetime] = mapped_column(DateTime, default=_ahora_utc)
+
+    tienda: Mapped["Tienda"] = relationship()
+    detalles: Mapped[list["DetallePedido"]] = relationship(back_populates="pedido", order_by="DetallePedido.id")
+
+
+class DetallePedido(Base):
+    __tablename__ = "detalle_pedido"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    pedido_id: Mapped[int] = mapped_column(ForeignKey("pedido.id"))
+    producto_id: Mapped[int] = mapped_column(ForeignKey("producto.id"))
+    cantidad_solicitada: Mapped[int] = mapped_column(Integer)
+    precio_acordado: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+
+    pedido: Mapped["Pedido"] = relationship(back_populates="detalles")
+    producto: Mapped["Producto"] = relationship()
+
+
+class Entrega(Base):
+    __tablename__ = "entrega"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    pedido_id: Mapped[int] = mapped_column(ForeignKey("pedido.id"))
+    fecha: Mapped[date] = mapped_column(Date)
+    recibido_por: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    observaciones: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    clave_idempotencia: Mapped[str | None] = mapped_column(String(64), unique=True, nullable=True)  # migración 007
+    creado_en: Mapped[datetime] = mapped_column(DateTime, default=_ahora_utc)
+
+    pedido: Mapped["Pedido"] = relationship()
+    detalles: Mapped[list["DetalleEntrega"]] = relationship(back_populates="entrega", order_by="DetalleEntrega.id")
+
+
+class DetalleEntrega(Base):
+    __tablename__ = "detalle_entrega"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    entrega_id: Mapped[int] = mapped_column(ForeignKey("entrega.id"))
+    detalle_pedido_id: Mapped[int] = mapped_column(ForeignKey("detalle_pedido.id"))
+    cantidad_entregada: Mapped[int] = mapped_column(Integer)
+    precio_venta_unitario: Mapped[Decimal] = mapped_column(Numeric(12, 2))  # precio REAL de venta (base del reporte de ventas)
+
+    entrega: Mapped["Entrega"] = relationship(back_populates="detalles")
+    detalle_pedido: Mapped["DetallePedido"] = relationship()

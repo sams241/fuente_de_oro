@@ -6,7 +6,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app.config import Settings, get_settings
+from app.config import MIGRACION_REQUERIDA, Settings, get_settings
 from app.database import get_db
 from app.errors import AppError
 
@@ -34,4 +34,10 @@ def health_db(db: Session = Depends(get_db)):
         raise AppError(
             503, "db_unavailable", "La base de datos no está disponible o no tiene las migraciones aplicadas."
         )
-    return {"status": "ok", "base_de_datos": "conectada", "ultima_migracion": ultima}
+    if ultima is None or ultima < MIGRACION_REQUERIDA:
+        raise AppError(
+            503, "db_outdated",
+            f"La base de datos está en la migración {ultima or 'ninguna'} y esta versión requiere la {MIGRACION_REQUERIDA}. "
+            "Aplica las migraciones pendientes (carpeta database/migraciones) antes de usar la API.",
+        )
+    return {"status": "ok", "base_de_datos": "conectada", "ultima_migracion": ultima, "migracion_requerida": MIGRACION_REQUERIDA}

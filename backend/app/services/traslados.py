@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session, aliased, selectinload
 from app.errors import AppError
 from app.models import DetalleTraslado, MovimientoInventario, Traslado, Ubicacion
 from app.schemas.traslado import TrasladoCrear
-from app.services.inventario import saldos
+from app.services.inventario import advertencias_saldo
 from app.services.validaciones import productos_activos
 from app.tiempo import hoy_colombia, momento_utc_para
 
@@ -38,21 +38,9 @@ def _ubicacion(db: Session, ubicacion_id: int | None, nombre_por_defecto: str, l
 
 
 def _advertencias(db: Session, origen: Ubicacion, datos: TrasladoCrear, productos) -> list[dict]:
-    disponibles = saldos(db, origen.id, [l.producto_id for l in datos.lineas])
-    avisos = []
-    for numero, linea in enumerate(datos.lineas, start=1):
-        disponible = disponibles[linea.producto_id]
-        resultante = disponible - linea.cantidad_bolsas
-        if resultante < 0:
-            avisos.append({
-                "linea": numero,
-                "producto_id": linea.producto_id,
-                "producto": productos[linea.producto_id].nombre,
-                "disponible": disponible,
-                "solicitado": linea.cantidad_bolsas,
-                "saldo_resultante": resultante,
-            })
-    return avisos
+    return advertencias_saldo(
+        db, origen.id, [(l.producto_id, productos[l.producto_id].nombre, l.cantidad_bolsas) for l in datos.lineas]
+    )
 
 
 def _crear_movimientos(db: Session, traslado: Traslado) -> None:

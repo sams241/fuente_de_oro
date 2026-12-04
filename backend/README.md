@@ -1,11 +1,11 @@
 # Backend Fuente de Oro (FastAPI + MySQL)
 
 API REST del sistema de inventarios. Estado actual: configuración por entorno, conexión a MySQL,
-health checks, errores uniformes, CORS, usuario administrador y login con JWT, CRUD de productos, proveedores y tiendas, **compras y traslados** (mueven inventario), y pruebas.
+health checks, errores uniformes, CORS, usuario administrador y login con JWT, CRUD de productos, proveedores y tiendas, **compras, traslados, pedidos y entregas** (mueven inventario), **existencias, historial y reporte de ventas**, y pruebas.
 
 ## Requisitos
 - Python 3.11 o superior (probado con 3.12).
-- MySQL 8.0.16 o superior con las migraciones `000` a `006` aplicadas (carpeta `database/`).
+- MySQL 8.0.16 o superior con las migraciones `000` a `007` aplicadas (carpeta `database/`). **Si ya tenías la base, aplica la 007** (ver `database/README.md`); sin ella `/health/db` responde `db_outdated`.
 - Un usuario de MySQL para la aplicación (bloque comentado en `migraciones/000_crear_base.sql`).
 
 ## Instalación (ejecutar dentro de `backend/`)
@@ -45,7 +45,7 @@ uvicorn app.main:app --reload
 ```
 - Documentación: http://127.0.0.1:8000/docs (se desactiva con `APP_ENV=production`).
   Para probar rutas protegidas, pulsa **Authorize** e ingresa usuario y contraseña.
-- `GET /health` y `GET /health/db` (esperado: `"ultima_migracion":"006"`).
+- `GET /health` y `GET /health/db` (esperado: `"ultima_migracion":"007"`).
 
 ## Autenticación
 | Ruta | Descripción |
@@ -129,7 +129,7 @@ Reglas:
 - Requiere que existan las ubicaciones del seed; si falta `Bodega` responde 500 `location_missing` y no guarda nada.
 - Errores: `invalid_supplier`, `invalid_products`, `invalid_range` (desde > hasta), `validation_error` (422), `purchase_not_found` (404).
 
-Comprobar el inventario después de comprar (SQL, mientras no exista el endpoint de existencias de la entrega 4.5):
+Comprobar el inventario después de comprar: `GET /api/v1/inventario/existencias` o, en SQL:
 ```sql
 SELECT * FROM v_existencias WHERE ubicacion = 'Bodega';
 ```
@@ -167,7 +167,85 @@ Otras reglas:
 - `fecha`: igual que en compras (hora de Colombia, no futura; si no es hoy, los movimientos caen a las 12:00 de Colombia).
 - **No hay PATCH ni DELETE**. Otros errores: `invalid_range`, `validation_error` (422), `transfer_not_found` (404), `location_missing` (500).
 
-## Cómo crear un módulo nuevo (pedidos, entregas, ...)
+## Pedidos (`/api/v1/pedidos`)
+Todas las rutas exigen sesión iniciada. Un pedido es la solicitud comercial de una tienda: **crearlo no mueve inventario**
+(eso lo hacen las entregas).
+
+| Ruta | Descripción |
+|---|---|
+| `POST /api/v1/pedidos` | Crea un pedido (201) con sus líneas. |
+| `GET /api/v1/pedidos` | Lista (más recientes primero) con `estado`, `tienda_id`, `desde`, `hasta`, `limit`, `offset`. Cada fila trae bolsas solicitadas, entregadas y pendientes. |
+| `GET /api/v1/pedidos/{id}` | Detalle: por línea lo solicitado, lo entregado, lo **pendiente** (negativo = se entregó de más), el valor acordado y el valor realmente vendido, más la lista de entregas. |
+| `POST /api/v1/pedidos/{id}/cancelar` | ABIERTO -> CANCELADO, **solo si no tiene entregas**. |
+| `POST /api/v1/pedidos/{id}/cerrar` | ABIERTO -> CERRADO: el administrador lo da por cumplido (no se cierra solo). |
+| `POST /api/v1/pedidos/{id}/reabrir` | CERRADO -> ABIERTO (por si se cerró por error). Un pedido cancelado no se reabre. |
+
+Cuerpo de `POST`: `tienda_id`, `lineas` y, opcionales, `fecha` y `observaciones`. Cada línea: `producto_id`, `cantidad_bolsas` y
+`precio_acordado` (obligatorio, mayor que 0, máximo 2 decimales).
+```json
+{"tienda_id": 2, "lineas": [{"producto_id": 3, "cantidad_bolsas": 20, "precio_acordado": 21000}]}
+```
+Reglas: tienda y productos deben existir y estar **activos** (`invalid_store`, `invalid_products`); sin productos repetidos; fecha no
+futura. **No se editan las líneas** (no hay PATCH ni DELETE): si hay un error y el pedido no tiene entregas, se cancela y se crea de
+nuevo; para entregar un producto que no estaba en el pedido, se crea otro pedido. Errores de estado: `order_not_open`,
+`order_has_deliveries`, `order_not_closed` (409) y `order_not_found` (404).
+
+## Entregas (`/api/v1/entregas`)
+Todas las rutas exigen sesión iniciada. **Registrar una entrega** crea la entrega, sus líneas y una `SALIDA_ENTREGA` por línea en el
+**Camión**, en una sola transacción. No hay PATCH ni DELETE.
+
+| Ruta | Descripción |
+|---|---|
+| `POST /api/v1/entregas` | Registra una entrega (201). |
+| `GET /api/v1/entregas` | Lista con `pedido_id`, `tienda_id`, `desde`, `hasta`, `limit`, `offset`. |
+| `GET /api/v1/entregas/{id}` | Consulta una entrega con sus líneas y **lo que falta del pedido**. |
+
+Cuerpo de `POST`: `pedido_id`, `lineas` y, opcionales, `fecha`, `recibido_por`, `observaciones` y `confirmar_saldo_negativo`. Cada línea:
+`producto_id` (debe ser un producto **del pedido**), `cantidad_bolsas` y, opcional, `precio_venta_unitario` (el precio **real**; si se omite se
+usa el acordado en el pedido).
+```json
+{"pedido_id": 2, "recibido_por": "Marta",
+ "lineas": [{"producto_id": 3, "cantidad_bolsas": 8}, {"producto_id": 4, "cantidad_bolsas": 5, "precio_venta_unitario": 25000}]}
+```
+Reglas:
+- Solo sobre pedidos **ABIERTOS** (`order_not_open`, 409). Se puede entregar **más o menos** de lo pedido (sin tope). Un producto desactivado
+  después del pedido se puede seguir entregando.
+- **Saldo negativo en el camión**: si la entrega lo deja negativo, responde **409 `insufficient_stock`** con el detalle por línea y **no guarda
+  nada**. Si el administrador confirma, se reenvía con `"confirmar_saldo_negativo": true` y se registra (la respuesta trae `advertencias`).
+  Lo que hay en la Bodega no cuenta: primero hay que trasladarlo al camión.
+- La respuesta incluye el estado del pedido **después** de la entrega (`pedido.detalles`: entregado y pendiente por línea).
+- Errores: `invalid_order`, `invalid_products` (producto que no está en el pedido), `insufficient_stock`, `order_not_open`, `invalid_range`,
+  `validation_error`, `delivery_not_found` (404), `location_missing` (500).
+
+**Idempotencia (doble toque o mala señal en el celular).** Envía la cabecera `Idempotency-Key` con un identificador único **por intento de
+entrega** (8 a 64 caracteres: letras, números, guion o guion bajo). Si la misma petición llega más de una vez, **no se duplica**: la primera
+responde 201 y las repetidas responden **200** con la cabecera `Idempotent-Replayed: true` y la misma entrega. La misma clave en un pedido
+distinto da `idempotency_key_reused` (409). Si la entrega falla, la clave **no se gasta** y se puede reintentar con ella. Sin la cabecera no
+hay protección. En el frontend:
+```js
+const llave = crypto.randomUUID();   // al abrir/confirmar la pantalla; reutilízala en los reintentos y renuévala tras un éxito
+const r = await fetch("/api/v1/entregas", {
+  method: "POST",
+  headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", "Idempotency-Key": llave },
+  body: JSON.stringify(entrega),
+});
+// 409 insufficient_stock -> mostrar details, y si confirma: reenviar con confirmar_saldo_negativo: true y la MISMA llave
+```
+
+## Existencias, historial y reporte de ventas
+Solo lectura; todas las rutas exigen sesión iniciada.
+
+| Ruta | Descripción |
+|---|---|
+| `GET /api/v1/inventario/existencias` | Saldo por producto y ubicación (Bodega, Camión), con total por producto, totales por ubicación y total general. Muestra los productos activos y los inactivos que aún tengan saldo. |
+| `GET /api/v1/inventario/saldos-negativos` | Saldos negativos por corregir (los que se confirmaron con advertencia). |
+| `GET /api/v1/inventario/movimientos` | Historial, más reciente primero. Filtros: `producto_id`, `ubicacion_id`, `tipo`, `desde`, `hasta` (días de Colombia, inclusive), `limit`, `offset`. Cada movimiento indica su documento de origen (`compra`, `entrega` o `traslado` con su id). Con `producto_id` **y** `ubicacion_id` devuelve también `saldo_actual`. |
+| `GET /api/v1/reportes/ventas` | Ventas = lo **entregado** por el **precio real** de cada entrega (no lo pedido). Parámetros: `desde`, `hasta` (por defecto, lo que va del mes), `agrupar_por` (`dia`, `mes`, `producto` o `tienda`), `tienda_id`, `producto_id`. Devuelve totales (entregas, bolsas, valor) y filas con bolsas, valor y precio promedio. |
+
+El día se corta a la medianoche de Colombia (05:00 UTC), no a la de UTC. Los pedidos pendientes se consultan con
+`GET /api/v1/pedidos?estado=ABIERTO`.
+
+## Cómo crear un módulo nuevo
 Copia el patrón de productos, en este orden:
 1. `app/models.py`: añade el modelo ORM (solo describe la tabla; el esquema lo crean las migraciones).
 2. `app/schemas/<modulo>.py`: `Crear`, `Actualizar` (todos los campos opcionales) y `Out`.
@@ -180,7 +258,7 @@ Copia el patrón de productos, en este orden:
 ```bash
 python -m pytest -v
 ```
-Las pruebas de autenticación, de los CRUD, compras y traslados usan SQLite en memoria y **no tocan tu MySQL**. La prueba
+Las pruebas de autenticación, de los CRUD y de todo el negocio usan SQLite en memoria y **no tocan tu MySQL**. La prueba
 `test_health_db_con_mysql_real` usa tu MySQL (lo único que lee) y se omite si no está disponible.
 
 ## Estructura
@@ -194,9 +272,11 @@ app/
   rate_limit.py      # bloqueo de intentos fallidos
   dependencies.py    # get_current_user (protege rutas)
   errors.py          # AppError y formato único de error
-  routers/           # health.py, auth.py, productos.py, proveedores.py, tiendas.py, compras.py, traslados.py, ubicaciones.py (rutas finas)
+  routers/           # health.py, auth.py, productos.py, proveedores.py, tiendas.py, compras.py, traslados.py, ubicaciones.py,
+                     #   pedidos.py, entregas.py, inventario.py, reportes.py (rutas finas)
   schemas/           # modelos de entrada/salida (comunes.py: Pagina, teléfono, base de PATCH)
-  services/          # lógica de negocio (productos, proveedores, tiendas, compras, traslados)
+  services/          # lógica de negocio (productos, proveedores, tiendas, compras, traslados,
+                     #   pedidos, entregas, reportes)
                      #   inventario.py: saldos | validaciones.py: productos activos (compartidos)
   tiempo.py          # hora de Colombia (UTC-5) y fechas de movimientos
 scripts/crear_admin.py

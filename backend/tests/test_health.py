@@ -61,3 +61,25 @@ def test_error_inesperado_no_filtra_detalles(app, client):
     assert r.status_code == 500
     assert r.json()["error"]["code"] == "internal_error"
     assert "detalle-secreto-interno" not in r.text
+
+
+def test_health_db_avisa_si_faltan_migraciones(app, client):
+    class Resultado:
+        def __init__(self, valor):
+            self.valor = valor
+
+        def scalar(self):
+            return self.valor
+
+    class SesionDesactualizada:
+        def execute(self, consulta, *args, **kwargs):
+            return Resultado("006" if "MAX" in str(consulta) else 1)
+
+        def close(self):
+            pass
+
+    app.dependency_overrides[get_db] = lambda: SesionDesactualizada()
+    r = client.get("/health/db")
+    assert r.status_code == 503
+    error = r.json()["error"]
+    assert error["code"] == "db_outdated" and "007" in error["message"] and "006" in error["message"]

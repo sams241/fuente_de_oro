@@ -7,11 +7,15 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import URL
 
 
+# Versión de migración de base de datos que esta versión de la API necesita (ver /health/db).
+MIGRACION_REQUERIDA = "007"
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     app_name: str = "Fuente de Oro - API de inventarios"
-    app_version: str = "0.6.0"
+    app_version: str = "1.0.0"
     app_env: Literal["development", "production"] = "development"
 
     db_host: str = "127.0.0.1"
