@@ -809,3 +809,255 @@ body {
     width: 65px;
   }
 }
+
+
+/* MOVIMIENTOS DE INVENTARIO */
+
+.movement-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 24px;
+}
+
+.movement-stat-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 20px;
+}
+
+.movement-stat-card span,
+.movement-detail-grid span {
+  display: block;
+  color: #6b7280;
+  font-size: 13px;
+  margin-bottom: 7px;
+}
+
+.movement-stat-card h2 {
+  color: #1f2937;
+  font-size: 23px;
+  margin: 0;
+}
+
+.movement-stat-icon {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  font-size: 23px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.total-icon {
+  background: #e8f0eb;
+  color: #245b3b;
+}
+
+.entry-icon {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.exit-icon {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.balance-icon {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.section-heading h2 {
+  margin: 0 0 6px;
+  font-size: 19px;
+  color: #1f2937;
+}
+
+.section-heading p {
+  margin: 0;
+  color: #6b7280;
+  font-size: 13px;
+}
+
+.movement-count {
+  color: #245b3b;
+  background: #e8f0eb;
+  padding: 7px 12px;
+  border-radius: 20px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.movement-filters {
+  display: grid;
+  grid-template-columns: minmax(190px, 2fr) repeat(4, minmax(130px, 1fr)) auto;
+  gap: 12px;
+  align-items: end;
+  margin-bottom: 22px;
+}
+
+.movement-filters label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: #4b5563;
+  margin-bottom: 7px;
+}
+
+.movement-filters input,
+.movement-filters select {
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  border: 1px solid #d1d5db;
+  border-radius: 7px;
+  padding: 0 10px;
+  background: #ffffff;
+  color: #374151;
+  font: inherit;
+  font-size: 13px;
+}
+
+.movement-filters input:focus,
+.movement-filters select:focus {
+  outline: none;
+  border-color: #39734e;
+  box-shadow: 0 0 0 2px rgba(57, 115, 78, 0.12);
+}
+
+.movement-clear-button {
+  height: 40px;
+  white-space: nowrap;
+}
+
+.movement-table {
+  min-width: 950px;
+}
+
+.movement-number {
+  color: #245b3b;
+  font-weight: 700;
+}
+
+.table-subtitle {
+  display: block;
+  margin-top: 4px;
+  color: #9ca3af;
+  font-size: 11px;
+}
+
+.movement-badge {
+  display: inline-block;
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.movement-entry {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.movement-exit {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.quantity-entry {
+  color: #15803d;
+}
+
+.quantity-exit {
+  color: #dc2626;
+}
+
+.table-action-button {
+  background: transparent;
+  border: none;
+  color: #245b3b;
+  font-weight: 600;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.table-action-button:hover {
+  text-decoration: underline;
+}
+
+.empty-table {
+  text-align: center;
+  padding: 35px !important;
+  color: #6b7280;
+}
+
+.movement-detail-modal {
+  max-width: 600px;
+}
+
+.movement-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  padding: 20px 0;
+}
+
+.movement-detail-grid strong {
+  display: block;
+  color: #1f2937;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1100px) {
+  .movement-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .movement-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .filter-search {
+    grid-column: span 2;
+  }
+}
+
+@media (max-width: 600px) {
+  .movement-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .movement-filters {
+    grid-template-columns: 1fr;
+  }
+
+  .filter-search {
+    grid-column: auto;
+  }
+
+  .section-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .movement-detail-grid {
+    grid-template-columns: 1fr;
+  }
+}

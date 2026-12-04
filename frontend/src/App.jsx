@@ -12,6 +12,7 @@ import Tiendas from "./pages/Tiendas";
 import Compras from "./pages/Compras";
 import Pedidos from "./pages/Pedidos";
 import Entregas from "./pages/Entregas";
+import Movimientos from "./pages/Movimientos";
 
 function App() {
   return (
@@ -50,6 +51,9 @@ function App() {
               path="/entregas"
               element={<Entregas titulo="Entregas" />}
             />
+
+            <Route path="/movimientos" element={<Movimientos />} />
+            
           </Routes>
         </div>
       </main>

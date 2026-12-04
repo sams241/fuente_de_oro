@@ -102,8 +102,8 @@ class MovimientoInventario(Base):
     """Libro de movimientos: existencias = suma de `cantidad` por producto y ubicación.
 
     Nunca se edita ni se borra. Entradas positivas, salidas negativas.
-    Las columnas detalle_entrega_id y detalle_traslado_id existen en la base (con su clave foránea,
-    creada por la migración 005); aquí se declaran sin ForeignKey hasta que existan esos modelos.
+    La columna detalle_entrega_id existe en la base (con su clave foránea, creada por la migración 005);
+    aquí se declara sin ForeignKey hasta que exista el modelo de entregas.
     """
 
     __tablename__ = "movimiento_inventario"
@@ -116,4 +116,33 @@ class MovimientoInventario(Base):
     tipo: Mapped[str] = mapped_column(Enum(*TIPOS_MOVIMIENTO, name="tipo_movimiento"))
     detalle_compra_id: Mapped[int | None] = mapped_column(ForeignKey("detalle_compra.id"), nullable=True)
     detalle_entrega_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    detalle_traslado_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    detalle_traslado_id: Mapped[int | None] = mapped_column(ForeignKey("detalle_traslado.id"), nullable=True)
+
+
+class Traslado(Base):
+    __tablename__ = "traslado"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    fecha: Mapped[date] = mapped_column(Date)
+    ubicacion_origen_id: Mapped[int] = mapped_column(ForeignKey("ubicacion.id"))
+    ubicacion_destino_id: Mapped[int] = mapped_column(ForeignKey("ubicacion.id"))
+    observaciones: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    creado_en: Mapped[datetime] = mapped_column(DateTime, default=_ahora_utc)
+
+    origen: Mapped["Ubicacion"] = relationship(foreign_keys=[ubicacion_origen_id])
+    destino: Mapped["Ubicacion"] = relationship(foreign_keys=[ubicacion_destino_id])
+    detalles: Mapped[list["DetalleTraslado"]] = relationship(
+        back_populates="traslado", order_by="DetalleTraslado.id"
+    )
+
+
+class DetalleTraslado(Base):
+    __tablename__ = "detalle_traslado"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    traslado_id: Mapped[int] = mapped_column(ForeignKey("traslado.id"))
+    producto_id: Mapped[int] = mapped_column(ForeignKey("producto.id"))
+    cantidad: Mapped[int] = mapped_column(Integer)
+
+    traslado: Mapped["Traslado"] = relationship(back_populates="detalles")
+    producto: Mapped["Producto"] = relationship()

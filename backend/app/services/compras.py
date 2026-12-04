@@ -10,8 +10,9 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.errors import AppError
-from app.models import Compra, DetalleCompra, MovimientoInventario, Producto, Proveedor, Ubicacion
+from app.models import Compra, DetalleCompra, MovimientoInventario, Proveedor, Ubicacion
 from app.schemas.compra import CompraCrear
+from app.services.validaciones import productos_activos
 from app.tiempo import hoy_colombia, momento_utc_para
 
 UBICACION_ENTRADA = "Bodega"  # las compras siempre llegan a la bodega
@@ -27,21 +28,6 @@ def _proveedor_valido(db: Session, proveedor_id: int) -> Proveedor:
     if not proveedor.activo:
         raise AppError(422, "invalid_supplier", "El proveedor está inactivo.")
     return proveedor
-
-
-def _productos_validos(db: Session, datos: CompraCrear) -> dict[int, Producto]:
-    ids = [l.producto_id for l in datos.lineas]
-    encontrados = {p.id: p for p in db.scalars(select(Producto).where(Producto.id.in_(ids)))}
-    problemas = []
-    for numero, linea in enumerate(datos.lineas, start=1):
-        producto = encontrados.get(linea.producto_id)
-        if producto is None:
-            problemas.append({"linea": numero, "producto_id": linea.producto_id, "mensaje": "El producto no existe."})
-        elif not producto.activo:
-            problemas.append({"linea": numero, "producto_id": linea.producto_id, "mensaje": "El producto está inactivo."})
-    if problemas:
-        raise AppError(422, "invalid_products", "Hay productos que no se pueden comprar.", details=problemas)
-    return encontrados
 
 
 def _ubicacion_entrada(db: Session) -> int:
@@ -72,7 +58,7 @@ def _crear_movimientos(db: Session, compra: Compra, ubicacion_id: int) -> None:
 
 def registrar(db: Session, datos: CompraCrear) -> Compra:
     proveedor = _proveedor_valido(db, datos.proveedor_id)
-    productos = _productos_validos(db, datos)
+    productos = productos_activos(db, datos.lineas, verbo="comprar")
     ubicacion_id = _ubicacion_entrada(db)
 
     try:

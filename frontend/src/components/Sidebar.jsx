@@ -9,6 +9,7 @@ const menuItems = [
   { name: "Compras", path: "/compras" },
   { name: "Pedidos", path: "/pedidos" },
   { name: "Entregas", path: "/entregas" },
+  {name: "Movimientos", path: "/movimientos" },
 ];
 
 function Sidebar() {

@@ -1,7 +1,7 @@
 # Backend Fuente de Oro (FastAPI + MySQL)
 
 API REST del sistema de inventarios. Estado actual: configuración por entorno, conexión a MySQL,
-health checks, errores uniformes, CORS, usuario administrador y login con JWT, CRUD de productos, proveedores y tiendas, **compras con entrada a Bodega**, y pruebas.
+health checks, errores uniformes, CORS, usuario administrador y login con JWT, CRUD de productos, proveedores y tiendas, **compras y traslados** (mueven inventario), y pruebas.
 
 ## Requisitos
 - Python 3.11 o superior (probado con 3.12).
@@ -136,6 +136,37 @@ SELECT * FROM v_existencias WHERE ubicacion = 'Bodega';
 Limitación conocida: nada impide registrar dos veces la misma compra si se envía dos veces. Se resolverá con una clave de
 idempotencia (migración futura).
 
+## Traslados (`/api/v1/traslados`) y ubicaciones (`/api/v1/ubicaciones`)
+Todas las rutas exigen sesión iniciada. Un traslado mueve mercancía entre ubicaciones (normalmente **Bodega -> Camión**,
+al cargar el camión). **El total no cambia, solo la ubicación**: por cada línea se crean dos movimientos
+(`TRASLADO_SALIDA` en el origen y `TRASLADO_ENTRADA` en el destino) junto con el traslado y sus líneas, **en una sola transacción**.
+
+| Ruta | Descripción |
+|---|---|
+| `POST /api/v1/traslados` | Registra un traslado (201). |
+| `GET /api/v1/traslados` | Lista (más recientes primero) con `desde`, `hasta` (inclusive), `limit`, `offset`. |
+| `GET /api/v1/traslados/{id}` | Consulta un traslado con sus líneas. |
+| `GET /api/v1/ubicaciones` | Lista las ubicaciones (Bodega, Camión) con su id. |
+
+Cuerpo de `POST`: `lineas` (obligatorio; cada una con `producto_id` y `cantidad_bolsas`) y, opcionales, `fecha`, `observaciones`,
+`ubicacion_origen_id`, `ubicacion_destino_id` (por defecto Bodega -> Camión) y `confirmar_saldo_negativo` (por defecto `false`).
+```json
+{"observaciones": "Carga de la mañana",
+ "lineas": [{"producto_id": 3, "cantidad_bolsas": 20}, {"producto_id": 4, "cantidad_bolsas": 5}]}
+```
+
+**Regla de saldo negativo.** Si alguna línea deja saldo negativo en el origen, la API responde **409 `insufficient_stock`** con el
+detalle por línea (`disponible`, `solicitado`, `saldo_resultante`) y **no guarda nada** (ni las líneas que sí alcanzaban).
+Si el administrador confirma que es correcto, se reenvía la misma solicitud con `"confirmar_saldo_negativo": true`: se registra y la
+respuesta trae `advertencias`. Los saldos negativos que queden se listan con `SELECT * FROM v_saldos_negativos;`.
+
+Otras reglas:
+- Origen y destino deben existir (`invalid_location`, 422) y ser distintos (422). Se puede devolver mercancía Camión -> Bodega
+  indicando los ids de las ubicaciones; se valida contra el saldo del **origen** que se indique.
+- Los productos deben existir y estar activos (`invalid_products`, con el detalle por línea), sin repetidos. Cantidad entera de 1 a 1.000.000.
+- `fecha`: igual que en compras (hora de Colombia, no futura; si no es hoy, los movimientos caen a las 12:00 de Colombia).
+- **No hay PATCH ni DELETE**. Otros errores: `invalid_range`, `validation_error` (422), `transfer_not_found` (404), `location_missing` (500).
+
 ## Cómo crear un módulo nuevo (pedidos, entregas, ...)
 Copia el patrón de productos, en este orden:
 1. `app/models.py`: añade el modelo ORM (solo describe la tabla; el esquema lo crean las migraciones).
@@ -149,7 +180,7 @@ Copia el patrón de productos, en este orden:
 ```bash
 python -m pytest -v
 ```
-Las pruebas de autenticación, de los CRUD y de compras usan SQLite en memoria y **no tocan tu MySQL**. La prueba
+Las pruebas de autenticación, de los CRUD, compras y traslados usan SQLite en memoria y **no tocan tu MySQL**. La prueba
 `test_health_db_con_mysql_real` usa tu MySQL (lo único que lee) y se omite si no está disponible.
 
 ## Estructura
@@ -163,9 +194,10 @@ app/
   rate_limit.py      # bloqueo de intentos fallidos
   dependencies.py    # get_current_user (protege rutas)
   errors.py          # AppError y formato único de error
-  routers/           # health.py, auth.py, productos.py, proveedores.py, tiendas.py, compras.py (rutas finas)
+  routers/           # health.py, auth.py, productos.py, proveedores.py, tiendas.py, compras.py, traslados.py, ubicaciones.py (rutas finas)
   schemas/           # modelos de entrada/salida (comunes.py: Pagina, teléfono, base de PATCH)
-  services/          # lógica de negocio (productos, proveedores, tiendas, compras)
+  services/          # lógica de negocio (productos, proveedores, tiendas, compras, traslados)
+                     #   inventario.py: saldos | validaciones.py: productos activos (compartidos)
   tiempo.py          # hora de Colombia (UTC-5) y fechas de movimientos
 scripts/crear_admin.py
 tests/
@@ -176,5 +208,6 @@ tests/
 - Cada operación de negocio hace un único `db.commit()` al final; si algo falla antes, no se guarda nada.
 - Rutas de negocio bajo `/api/v1/...` y protegidas con `Depends(get_current_user)`; `/health` queda en la raíz.
 - Fechas de negocio las decide el backend en hora de Colombia (`app/tiempo.py`); la base guarda las horas en UTC.
-- Las operaciones que mueven inventario (compras, traslados, entregas) crean documento, líneas y movimientos en una
+- Las operaciones que mueven inventario (compras, traslados, entregas) reutilizan `services/validaciones.py` e
+  `services/inventario.py` y crean documento, líneas y movimientos en una
   sola transacción, con `flush()` para obtener ids y un único `commit()`; ante cualquier error, `rollback()`.
