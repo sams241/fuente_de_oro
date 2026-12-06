@@ -1,0 +1,32 @@
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  font-family: var(--fuente);
+  font-size: var(--texto-base);
+  line-height: 1.5;
+  color: var(--tinta-900);
+  background: var(--fondo);
+}
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: 1.5rem; line-height: 1.25; }
+h2 { font-size: 1.0625rem; line-height: 1.3; }
+a { color: var(--verde-700); font-weight: 600; }
+ul, dl, dd { margin: 0; padding: 0; list-style: none; }
+button, input { font: inherit; color: inherit; }
+
+/* El foco SIEMPRE se ve (teclado, lectores de pantalla, interruptores). */
+:focus-visible { outline: 3px solid var(--oro-500); outline-offset: 2px; border-radius: 4px; }
+main:focus { outline: none; }
+
+.saltar {
+  position: absolute; left: var(--e3); top: -100px; z-index: 100;
+  background: var(--verde-800); color: #fff; padding: var(--e3) var(--e4); border-radius: var(--radio-chico);
+}
+.saltar:focus { top: var(--e3); }
+
+.secundario { color: var(--tinta-700); font-size: var(--texto-chico); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}

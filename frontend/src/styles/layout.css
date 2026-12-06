@@ -1,0 +1,52 @@
+/* Celular primero: cabecera arriba, navegación ABAJO (alcance del pulgar), contenido en medio. */
+.app { min-height: 100dvh; display: flex; flex-direction: column; }
+
+.app__cabecera {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; align-items: center; justify-content: space-between; gap: var(--e3);
+  min-height: var(--alto-cabecera); padding: 0 var(--e4);
+  padding-top: env(safe-area-inset-top);
+  background: var(--verde-700); color: #fff;
+}
+.marca { display: flex; align-items: center; gap: var(--e3); font-weight: 800; font-size: 1.125rem; }
+.app__usuario { display: flex; align-items: center; gap: var(--e2); }
+.app__nombre { font-size: var(--texto-chico); opacity: 0.95; max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app__cabecera .btn--fantasma { color: #fff; }
+.app__cabecera .btn--fantasma:hover:not(:disabled) { background: rgba(255,255,255,.16); }
+/* Oculto a la vista pero presente para lectores de pantalla y comandos de voz. */
+/* El logo se funde con la cabecera verde: se oscurece el fondo del icono para que se distinga. */
+.marca rect { fill: var(--verde-900); }
+.app__salir-texto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.app__contenido {
+  flex: 1; width: 100%; max-width: var(--ancho-contenido); margin: 0 auto;
+  padding: var(--e4);
+  padding-bottom: calc(var(--alto-nav) + env(safe-area-inset-bottom) + var(--e5)); /* que la barra no tape el final */
+}
+
+.app__nav {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+  display: flex; height: calc(var(--alto-nav) + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom);
+  background: var(--superficie); border-top: 1px solid var(--borde);
+}
+.app__enlace {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-height: var(--toque); color: var(--tinta-700); text-decoration: none; font-size: 0.8125rem; font-weight: 700;
+}
+.app__enlace.active { color: var(--verde-800); background: var(--verde-50); box-shadow: inset 0 3px 0 var(--verde-700); }
+
+/* Pantallas grandes: la navegación pasa a la izquierda. */
+@media (min-width: 900px) {
+  .app { display: grid; grid-template-columns: var(--ancho-lateral) 1fr; grid-template-rows: auto auto 1fr; }
+  .app__cabecera { grid-column: 1 / -1; padding: 0 var(--e5); }
+  .banner-sin-conexion { grid-column: 1 / -1; }
+  .app__salir-texto { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
+  .app__nav {
+    position: sticky; top: var(--alto-cabecera); align-self: start;
+    grid-column: 1; flex-direction: column; height: calc(100dvh - var(--alto-cabecera));
+    padding: var(--e4) var(--e3); gap: var(--e1); border-top: 0; border-right: 1px solid var(--borde);
+  }
+  .app__enlace { flex: none; flex-direction: row; justify-content: flex-start; gap: var(--e3); padding: 0 var(--e3); border-radius: var(--radio-chico); font-size: 1rem; }
+  .app__enlace.active { box-shadow: inset 4px 0 0 var(--verde-700); }
+  .app__contenido { grid-column: 2; padding: var(--e6); padding-bottom: var(--e6); }
+}

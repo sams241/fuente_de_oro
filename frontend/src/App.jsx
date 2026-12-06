@@ -1,64 +1,22 @@
+import { Route, Routes } from "react-router-dom";
+import RequireAuth from "./auth/RequireAuth.jsx";
+import AppLayout from "./layout/AppLayout.jsx";
+import Existencias from "./pages/Existencias.jsx";
+import Home from "./pages/Home.jsx";
+import Login from "./pages/Login.jsx";
+import NotFound from "./pages/NotFound.jsx";
 
-import { Routes, Route } from "react-router-dom";
-
-import Sidebar from "./components/Sidebar";
-import Header from "./components/Header";
-
-import Dashboard from "./pages/Dashboard";
-import Productos from "./pages/Productos";
-import PaginaEnConstruccion from "./pages/PaginaEnConstruccion";
-import Proveedores from "./pages/Proveedores";
-import Tiendas from "./pages/Tiendas";
-import Compras from "./pages/Compras";
-import Pedidos from "./pages/Pedidos";
-import Entregas from "./pages/Entregas";
-import Movimientos from "./pages/Movimientos";
-
-function App() {
+export default function App() {
   return (
-    <div className="app-layout">
-      <Sidebar />
-
-      <main className="main-content">
-        <Header />
-
-        <div className="page-content">
-          <Routes>
-            <Route path="/" element={<Dashboard />} />
-            <Route path="/productos" element={<Productos />} />
-
-            <Route
-              path="/proveedores"
-              element={<Proveedores />}
-            />
-
-            <Route
-              path="/tiendas"
-              element={<Tiendas titulo="Tiendas" />}
-            />
-
-            <Route
-              path="/compras"
-              element={<Compras titulo="Compras" />}
-            />
-
-            <Route
-              path="/pedidos"
-              element={<Pedidos titulo="Pedidos" />}
-            />
-
-            <Route
-              path="/entregas"
-              element={<Entregas titulo="Entregas" />}
-            />
-
-            <Route path="/movimientos" element={<Movimientos />} />
-            
-          </Routes>
-        </div>
-      </main>
-    </div>
+    <Routes>
+      <Route path="/login" element={<Login />} />
+      <Route element={<RequireAuth />}>
+        <Route element={<AppLayout />}>
+          <Route index element={<Home />} />
+          <Route path="existencias" element={<Existencias />} />
+          <Route path="*" element={<NotFound />} />
+        </Route>
+      </Route>
+    </Routes>
   );
 }
-
-export default App;

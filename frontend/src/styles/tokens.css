@@ -1,0 +1,43 @@
+/* Variables de diseño. Todos los colores de texto cumplen WCAG AA (contraste >= 4,5:1; verificado). */
+:root {
+  --verde-900: #1b3f20;
+  --verde-800: #24562a;
+  --verde-700: #2e6b34;
+  --verde-50: #eef6ee;
+  --oro-500: #f2b705;
+  --oro-100: #fff4cc;
+  --aviso-texto: #5c4300;
+  --tinta-900: #1f2a1f;
+  --tinta-700: #4a564a;
+  --tinta-500: #5f6b5f;
+  --fondo: #faf8f1;
+  --superficie: #ffffff;
+  --borde: #e3dfd0;
+  --borde-campo: #7a857a;
+  --peligro-700: #b3261e;
+  --peligro-800: #8c1d18;
+  --peligro-50: #fdecea;
+  --exito-50: #e6f4e6;
+
+  --fuente: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --texto-base: 1rem;
+  --texto-chico: 0.875rem;
+  --texto-grande: 1.25rem;
+  --texto-cifra: 2rem;
+
+  --e1: 0.25rem;
+  --e2: 0.5rem;
+  --e3: 0.75rem;
+  --e4: 1rem;
+  --e5: 1.5rem;
+  --e6: 2rem;
+
+  --radio: 14px;
+  --radio-chico: 10px;
+  --sombra: 0 1px 2px rgba(31, 42, 31, 0.08), 0 2px 8px rgba(31, 42, 31, 0.06);
+  --toque: 48px; /* tamaño mínimo de todo lo que se pulsa */
+  --alto-cabecera: 56px;
+  --alto-nav: 64px;
+  --ancho-lateral: 232px;
+  --ancho-contenido: 1100px;
+}

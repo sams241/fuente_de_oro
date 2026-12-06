@@ -1,0 +1,38 @@
+/* ---------- Login ---------- */
+.login { min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: var(--e4); background: linear-gradient(180deg, var(--verde-50), var(--fondo) 55%); }
+.login__caja { width: 100%; min-width: 0; max-width: 400px; background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio); box-shadow: var(--sombra); padding: var(--e5); }
+.login__marca { display: grid; justify-items: center; gap: var(--e1); margin-bottom: var(--e5); text-align: center; }
+.login__marca h1 { margin-top: var(--e2); }
+.login__marca p { color: var(--tinta-700); }
+
+/* ---------- Páginas ---------- */
+.pagina__cabecera { margin-bottom: var(--e4); }
+.pagina__cabecera--fila { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--e3); }
+.rejilla { display: grid; gap: var(--e4); }
+@media (min-width: 700px) { .rejilla { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 1360px) { .rejilla { grid-template-columns: repeat(3, 1fr); } }  /* 3 columnas solo cuando caben cómodas */
+
+/* ---------- Inicio ---------- */
+.resumen { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--e3); }
+.resumen dt { color: var(--tinta-700); font-size: var(--texto-chico); }
+.resumen dd { font-size: var(--texto-cifra); font-weight: 800; line-height: 1.1; }
+.resumen__total dd { color: var(--verde-800); }
+.cifra { font-size: var(--texto-cifra); font-weight: 800; line-height: 1.15; color: var(--verde-800); }
+.negativo { color: var(--peligro-700); }
+
+/* ---------- Existencias ---------- */
+.totales { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--e3); background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio); padding: var(--e4); margin-bottom: var(--e4); box-shadow: var(--sombra); }
+.totales dt { color: var(--tinta-700); font-size: var(--texto-chico); }
+.totales dd { font-size: 1.75rem; font-weight: 800; line-height: 1.15; }
+.totales__total dd { color: var(--verde-800); }
+
+.productos { display: grid; gap: var(--e3); }
+@media (min-width: 700px) { .productos { grid-template-columns: repeat(2, 1fr); } }
+.producto__cabecera { display: flex; justify-content: space-between; align-items: center; gap: var(--e3); margin-bottom: var(--e3); }
+.producto__cabecera h2 { font-size: var(--texto-grande); }
+.saldos { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--e3); }
+.saldo dt { color: var(--tinta-700); font-size: var(--texto-chico); }
+.saldo dd { font-size: 1.5rem; font-weight: 800; line-height: 1.2; }
+.saldo--total dd { color: var(--verde-800); }
+.saldo--negativo dd { color: var(--peligro-700); }
+.saldo__marca { display: block; font-size: 0.8125rem; font-weight: 700; }
