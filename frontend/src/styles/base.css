@@ -1,5 +1,12 @@
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+html {
+  -webkit-text-size-adjust: 100%;
+  /* Cuando el navegador lleva un elemento a la vista (foco, errores de formulario), no lo deja detrás de la
+     cabecera ni de la barra de navegación fijas (WCAG 2.4.11: el foco no debe quedar oculto). */
+  scroll-padding-top: calc(var(--alto-cabecera) + env(safe-area-inset-top) + var(--e3));
+  scroll-padding-bottom: calc(var(--alto-nav) + env(safe-area-inset-bottom) + var(--e4));
+}
+@media (min-width: 900px) { html { scroll-padding-bottom: var(--e4); } }
 body {
   margin: 0;
   font-family: var(--fuente);
@@ -30,3 +37,6 @@ main:focus { outline: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
+
+/* Texto solo para lectores de pantalla (etiquetas que el diseño no necesita mostrar). */
+.solo-lectores { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

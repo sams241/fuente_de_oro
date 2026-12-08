@@ -1,6 +1,6 @@
 import { NavLink, Outlet } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext.jsx";
-import { IconoCajas, IconoInicio, IconoSalir, Logo } from "../components/icons.jsx";
+import { IconoCajas, IconoCatalogos, IconoInicio, IconoSalir, Logo } from "../components/icons.jsx";
 import { BannerSinConexion } from "../components/ui/Feedback.jsx";
 import { useOnline } from "../hooks/useOnline.js";
 
@@ -8,6 +8,7 @@ import { useOnline } from "../hooks/useOnline.js";
 const SECCIONES = [
   { a: "/", etiqueta: "Inicio", Icono: IconoInicio, exacta: true },
   { a: "/existencias", etiqueta: "Existencias", Icono: IconoCajas },
+  { a: "/catalogos", etiqueta: "Catálogos", Icono: IconoCatalogos },
 ];
 
 /**

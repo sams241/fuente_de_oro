@@ -1,6 +1,7 @@
 """Auditoría de la interfaz en un navegador REAL (Chromium) contra el backend real. Es OPCIONAL: no hace falta para desarrollar.
+Es de SOLO LECTURA: no crea ni modifica datos.
 
-Qué hace: recorre login, inicio y existencias en celular (390 px y 320 px), tablet y escritorio; revisa accesibilidad con
+Qué hace: recorre login, inicio, existencias y catálogos en celular (390 px y 320 px), tablet y escritorio; revisa accesibilidad con
 axe-core (incluye contraste de color), objetivos táctiles de 48 px, scroll horizontal, sin conexión, sesión vencida, teclado y
 errores de consola; y guarda capturas de pantalla en tests/e2e/capturas/.
 
@@ -42,6 +43,25 @@ def nuevo_contexto(b, ancho, alto, movil):
     pg.on("console", lambda m: consola.append((m.type, m.text)) if m.type in ("error", "warning") else None)
     pg.on("pageerror", lambda e: consola.append(("pageerror", str(e))))
     return ctx, pg
+
+
+def botones_sin_texto_partido(pg, nombre):
+    partidos = pg.evaluate("""() => [...document.querySelectorAll('.btn')].filter(b => b.getBoundingClientRect().width > 0).map(b => {
+        // Solo cuentan los nodos de TEXTO (un icono junto al texto no es una "segunda línea").
+        const w = document.createTreeWalker(b, NodeFilter.SHOW_TEXT), tops = new Set(); let n;
+        while ((n = w.nextNode())) { if (!n.textContent.trim()) continue; const r = document.createRange(); r.selectNodeContents(n); for (const x of r.getClientRects()) tops.add(Math.round(x.top / 8)); }
+        return {t: b.innerText.trim().slice(0, 30), lineas: tops.size};
+    }).filter(x => x.lineas > 1)""")
+    check(f"ningún botón parte su texto en dos líneas: {nombre}", not partidos, json.dumps(partidos, ensure_ascii=False))
+
+def foco_no_oculto(pg, nombre):
+    """WCAG 2.4.11: el elemento enfocado no debe quedar tapado por la cabecera o la barra inferior fijas."""
+    r = pg.evaluate("""() => { const e = document.activeElement.getBoundingClientRect();
+        const cab = document.querySelector('.app__cabecera').getBoundingClientRect();
+        const nav = document.querySelector('.app__nav').getBoundingClientRect();
+        const abajo = nav.top > window.innerHeight / 2 ? nav.top : window.innerHeight;   // en escritorio la nav es lateral
+        return {arriba: Math.round(e.top - cab.bottom), abajo: Math.round(abajo - e.bottom)}; }""")
+    check(f"el foco no queda oculto tras las barras fijas: {nombre}", r["arriba"] >= 0 and r["abajo"] >= 0, str(r))
 
 def entrar(pg):
     pg.goto(APP + "/"); pg.wait_for_selector("text=Iniciar sesión", state="attached", timeout=1) if False else None
@@ -165,13 +185,35 @@ with sync_playwright() as p:
     entrar(pg); pg.goto(APP + "/no-existe")
     pg.get_by_role("heading", name="Esta página no existe").wait_for()
     check("ruta inexistente: página clara con salida al inicio", pg.get_by_role("link", name="Ir al inicio").is_visible())
+
+    # ---- catálogos (solo lectura: no crea ni modifica nada en tu base de datos) ----
+    pg.get_by_role("navigation", name="Principal").get_by_role("link", name="Catálogos").click()
+    pg.get_by_role("heading", name="Catálogos", exact=True).wait_for()
+    check("el hub de catálogos lista los tres", all(pg.get_by_role("link").filter(has_text=t).count() >= 1 for t in ("Productos", "Proveedores", "Tiendas")))
+    axe(pg, "catálogos (móvil)"); sin_scroll_horizontal(pg, "catálogos"); objetivos_tactiles(pg, "catálogos")
+    for catalogo in ("Productos", "Proveedores", "Tiendas"):
+        pg.get_by_role("link").filter(has_text=catalogo).first.click()
+        pg.get_by_role("heading", name=catalogo, exact=True).wait_for(); pg.get_by_text(re.compile(r"^\d+ resultados?$")).wait_for()
+        axe(pg, f"lista de {catalogo.lower()} (móvil)"); sin_scroll_horizontal(pg, f"lista de {catalogo.lower()}")
+        objetivos_tactiles(pg, f"lista de {catalogo.lower()}"); botones_sin_texto_partido(pg, f"lista de {catalogo.lower()}")
+        pg.get_by_role("link", name=re.compile("^(Nuevo|Nueva)$")).click()
+        pg.get_by_role("heading", name=re.compile("^Nuev[oa] ")).wait_for()
+        axe(pg, f"formulario nuevo de {catalogo.lower()} (móvil)"); sin_scroll_horizontal(pg, f"formulario de {catalogo.lower()}")
+        objetivos_tactiles(pg, f"formulario de {catalogo.lower()}")
+        pg.get_by_role("button", name="Crear").click(); pg.get_by_text("Escribe el nombre.").wait_for()  # solo validación local: no envía nada
+        foco_no_oculto(pg, f"campo con error en el formulario de {catalogo.lower()}")
+        pg.get_by_role("navigation", name="Principal").get_by_role("link", name="Catálogos").click()
+        pg.get_by_role("heading", name="Catálogos", exact=True).wait_for()
     ctx.close()
 
     # ================= PANTALLA MUY ANGOSTA (320px) =================
     ctx, pg = nuevo_contexto(b, 320, 640, True)
     entrar(pg); sin_scroll_horizontal(pg, "inicio"); pg.screenshot(path=f"{SHOTS}/08_inicio_320.png", full_page=True)
     pg.goto(APP + "/existencias"); pg.get_by_role("heading", name=ex_api["items"][0]["producto"]).wait_for()
-    sin_scroll_horizontal(pg, "existencias"); ctx.close()
+    sin_scroll_horizontal(pg, "existencias")
+    for ruta in ("/catalogos", "/catalogos/tiendas", "/catalogos/tiendas/nuevo"):
+        pg.goto(APP + ruta); pg.wait_for_selector("h1"); pg.wait_for_timeout(400); sin_scroll_horizontal(pg, ruta)
+    ctx.close()
 
     # ================= TABLET (768) y ESCRITORIO (1280) =================
     for ancho, alto, nombre in ((768, 1024, "tablet"), (1280, 800, "escritorio")):

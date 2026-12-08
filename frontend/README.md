@@ -1,7 +1,8 @@
 # Frontend Fuente de Oro (React + Vite)
 
-Interfaz web del sistema de inventarios, **pensada primero para el celular**. Estado actual (entrega 5.1): base del proyecto,
-inicio de sesión, inicio (resumen) y existencias. Las demás pantallas llegan en las siguientes entregas (ver "Plan").
+Interfaz web del sistema de inventarios, **pensada primero para el celular**. Estado actual (entrega 5.2): base del proyecto,
+inicio de sesión, inicio (resumen), existencias y **catálogos** (productos, proveedores y tiendas: buscar, crear, editar,
+desactivar y reactivar). Las demás pantallas llegan en las siguientes entregas (ver "Plan").
 
 ## Requisitos
 - **Node.js 20 o superior** (probado con 22). Descárgalo de https://nodejs.org (versión LTS). Comprueba con `node --version`.
@@ -28,14 +29,15 @@ npm run dev
 | Comando | Qué hace |
 |---|---|
 | `npm run dev` | Servidor de desarrollo con recarga automática (puerto 5173). |
-| `npm test` | Pruebas de componentes y de la API (58 pruebas, con revisión de accesibilidad). No necesitan backend. |
+| `npm test` | Pruebas de componentes y de la API (164 pruebas, con revisión de accesibilidad). No necesitan backend. |
 | `npm run contract` | **Pruebas de contrato** contra el backend real (ver abajo). |
 | `npm run build` | Genera la versión de producción en `dist/`. |
 | `npm run preview` | Sirve `dist/` para probar la versión de producción. |
 
 ## Pruebas de contrato (interfaz <-> backend real)
 Usan el mismo código de la interfaz contra el backend verdadero y comprueban que las respuestas tengan los campos y tipos que
-las pantallas leen. Si el backend cambia algo y rompe la interfaz, fallan aquí. Con el backend encendido y datos cargados:
+las pantallas leen. Si el backend cambia algo y rompe la interfaz, fallan aquí (25 pruebas). Son de **solo lectura**: los errores que comprueban
+(validación, nombre repetido, id inexistente) no escriben nada. Con el backend encendido y datos cargados:
 ```bash
 # Linux/macOS
 CONTRACT_PASSWORD=su-clave npm run contract
@@ -45,8 +47,9 @@ $env:CONTRACT_PASSWORD="su-clave"; npm run contract
 Variables opcionales: `CONTRACT_USER` (por defecto `admin`) y `VITE_API_URL`. Sin `CONTRACT_PASSWORD` se omiten.
 
 ## Auditoría opcional en navegador real
-`tests/e2e/auditoria.py` abre Chromium, recorre las pantallas en celular, tablet y escritorio, revisa accesibilidad y contraste con
-axe-core, tamaños táctiles, sin conexión, sesión vencida y teclado, y guarda capturas. No hace falta para desarrollar; las
+`tests/e2e/auditoria.py` abre Chromium, recorre las pantallas (incluidos los catálogos, en solo lectura) en celular, tablet y escritorio,
+revisa accesibilidad y contraste con axe-core, tamaños táctiles, que el foco no quede tapado por las barras fijas, que ningún botón
+parta su texto, sin conexión, sesión vencida y teclado, y guarda capturas. No hace falta para desarrollar; las
 instrucciones están en el encabezado del archivo.
 
 ## Estructura
@@ -56,12 +59,14 @@ src/
   config.js                  # URL del backend (VITE_API_URL)
   api/
     client.js                # único lugar que hace fetch: token, errores uniformes (ApiError), timeout, cancelación
-    auth.js inventario.js pedidos.js reportes.js   # una función por endpoint
+    auth.js inventario.js pedidos.js reportes.js catalogos.js   # una función por endpoint
   auth/                      # sesión: AuthContext, RequireAuth, storage (dónde se guarda el token)
-  hooks/                     # useAsync (carga con reintento), useOnline, useTitulo
-  components/ui/             # Button, Field, Card/Badge, Feedback (alertas, esqueletos, errores), Spinner
+  catalogos/                 # config.js (campos y textos de cada catálogo) y validar.js (reglas = las del backend, en español)
+  hooks/                     # useAsync, useListaPaginada («Ver más»), useDebounce, useOnline, useTitulo
+  components/ui/             # Button, Field, Card/Badge, Feedback, Segmentado (filtro), Confirmacion, Spinner
   layout/AppLayout.jsx       # cabecera + navegación (abajo en celular, lateral en escritorio)
   pages/                     # Login, Home, Existencias, NotFound
+  pages/catalogos/           # Hub, Lista y Formulario (una sola versión que usan los tres catálogos)
   styles/                    # tokens.css (colores, espacios), base, components, layout, pages
   utils/format.js            # dinero ($ 20.000), números, fechas en hora de Colombia
   test/                      # utilidades de prueba: API simulada y datos de ejemplo
@@ -79,6 +84,11 @@ docs/UX.md                   # decisiones de diseño y por qué
    contrato en `tests/contract/`.
 5. Todo lo que se toca mide **≥ 48 px**; los errores llevan **texto** (no solo color); los formularios usan `Field`.
 
+## Agregar otro catálogo
+Los catálogos (productos, proveedores, tiendas) comparten las mismas pantallas. Para sumar otro con las mismas operaciones
+(listar, consultar, crear, actualizar y desactivar): agrega su API en `src/api/catalogos.js` y un objeto en `src/catalogos/config.js`
+con sus campos (con los mismos máximos que el backend) y sus textos. Las rutas, la lista y el formulario aparecen solos.
+
 ## Seguridad
 - El token se guarda en `localStorage` (ver `docs/UX.md` para la decisión y sus riesgos).
 - Las variables `VITE_*` quedan visibles en el navegador: **nunca** pongas contraseñas ni claves ahí.
@@ -87,7 +97,7 @@ docs/UX.md                   # decisiones de diseño y por qué
 ## Plan de las siguientes entregas
 | Entrega | Contenido |
 |---|---|
-| **5.2** | Catálogos: productos, proveedores y tiendas (listar, crear, editar, desactivar). |
+| **5.2** ✅ | Catálogos: productos, proveedores y tiendas (listar, crear, editar, desactivar). |
 | **5.3** | Compras y traslados (formularios con varias líneas y valores por defecto). |
 | **5.4** | Pedidos y **entregas** (la pantalla más importante: con clave de idempotencia y aviso de saldo negativo). |
 | **5.5** | Historial de movimientos y reporte de ventas; pulido, modo alto contraste e instalable (PWA). |

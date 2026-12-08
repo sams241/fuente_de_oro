@@ -26,3 +26,16 @@ export const Logo = ({ tamano = 36 }) => (
     <path d="M32 19c-6 5-6 20 0 26 6-6 6-21 0-26z" fill="#2E6B34" opacity=".9" />
   </svg>
 );
+
+export const IconoMas = (p) => (
+  <svg {...base} {...p}><path d="M12 5v14" /><path d="M5 12h14" /></svg>
+);
+export const IconoChevron = (p) => (
+  <svg {...base} {...p}><path d="M9 5l7 7-7 7" /></svg>
+);
+export const IconoAtras = (p) => (
+  <svg {...base} {...p}><path d="M15 5l-7 7 7 7" /></svg>
+);
+export const IconoCatalogos = (p) => (
+  <svg {...base} {...p}><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4z" /><path d="M5 17a3 3 0 0 1 3-3h11" /><path d="M9 8h6" /></svg>
+);

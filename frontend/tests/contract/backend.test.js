@@ -8,6 +8,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { login, obtenerSesion } from "../../src/api/auth.js";
 import { ApiError, setProveedorDeToken } from "../../src/api/client.js";
 import { existencias, movimientos, saldosNegativos } from "../../src/api/inventario.js";
+import { productosApi, proveedoresApi, tiendasApi } from "../../src/api/catalogos.js";
 import { listarPedidos } from "../../src/api/pedidos.js";
 import { ventas } from "../../src/api/reportes.js";
 
@@ -106,6 +107,68 @@ describe.skipIf(!CLAVE)(`contrato con el backend real (${API})`, () => {
       tieneForma(m, { id: "number", fecha_hora: "string", fecha: "string", tipo: "string", cantidad: "number", documento: { tipo: "string", id: "number" } });
       expect(m.fecha_hora.endsWith("Z")).toBe(true);
     }
+  });
+
+
+  // ---------- catálogos (5.2): solo lectura y errores que NO escriben nada en tu base de datos ----------
+  describe.each([
+    ["productos", productosApi, "product_not_found", { nombre: "string", descripcion: "string|null", activo: "boolean" }],
+    ["proveedores", proveedoresApi, "supplier_not_found", { nombre: "string", telefono: "string|null", direccion: "string|null", activo: "boolean" }],
+    ["tiendas", tiendasApi, "store_not_found", { nombre: "string", contacto: "string|null", telefono: "string|null", direccion: "string|null", activo: "boolean" }],
+  ])("catálogo de %s", (ruta, api, codigoNoExiste, molde) => {
+    it("listar: forma de la página y filtro por activos", async () => {
+      const r = await api.listar({ activo: true, limit: 20, offset: 0 });
+      tieneForma(r, { items: "array", total: "number", limit: "number", offset: "number" });
+      expect(r.limit).toBe(20);
+      for (const item of r.items) {
+        tieneForma(item, { id: "number", ...molde });
+        expect(item.activo).toBe(true);
+      }
+    });
+
+    it("la búsqueda por texto ignora mayúsculas (lo que espera la caja de búsqueda)", async () => {
+      const { items } = await api.listar({ limit: 1 });
+      if (!items.length) return;
+      const nombre = items[0].nombre;
+      const r = await api.listar({ q: nombre.toUpperCase().slice(0, 4), limit: 200 });
+      expect(r.items.map((i) => i.id)).toContain(items[0].id);
+    });
+
+    it("obtener: forma del registro; y un id inexistente da 404 con su código", async () => {
+      const { items } = await api.listar({ limit: 1 });
+      if (items.length) tieneForma(await api.obtener(items[0].id), { id: "number", ...molde });
+      const error = await api.obtener(999999999).catch((e) => e);
+      expect(error).toMatchObject({ status: 404, code: codigoNoExiste });
+    });
+
+    it("actualizar un id inexistente da 404 (sin escribir nada)", async () => {
+      const error = await api.actualizar(999999999, { activo: false }).catch((e) => e);
+      expect(error).toMatchObject({ status: 404, code: codigoNoExiste });
+    });
+  });
+
+  it("errores de validación: formato de `details` del que depende la traducción de mensajes (body.<campo>, tipo, mensaje)", async () => {
+    const error = await tiendasApi.crear({ nombre: "Tienda de prueba de contrato", telefono: "abc" }).catch((e) => e);
+    expect(error).toMatchObject({ status: 422, code: "validation_error" });
+    const detalle = error.details.find((d) => d.campo === "body.telefono");
+    expect(detalle, "falta el detalle del teléfono").toBeTruthy();
+    tieneForma(detalle, { campo: "string", mensaje: "string", tipo: "string" });
+    expect(detalle.mensaje).toMatch(/^Value error, /); // la interfaz quita este prefijo
+  });
+
+  it("errores de validación: nombre vacío o demasiado largo se reportan en body.nombre", async () => {
+    const vacio = await productosApi.crear({ nombre: "" }).catch((e) => e);
+    expect(vacio.details.map((d) => d.campo)).toContain("body.nombre");
+    const largo = await productosApi.crear({ nombre: "x".repeat(51) }).catch((e) => e);
+    expect(largo.details.find((d) => d.campo === "body.nombre").tipo).toBe("string_too_long");
+  });
+
+  it("producto repetido: 409 duplicate_name (sin escribir nada)", async () => {
+    const { items } = await productosApi.listar({ limit: 1 });
+    if (!items.length) return;
+    const error = await productosApi.crear({ nombre: items[0].nombre.toLowerCase() }).catch((e) => e);
+    expect(error).toMatchObject({ status: 409, code: "duplicate_name" });
+    expect(error.message).toMatch(/Ya existe/);
   });
 
   it("CORS: el backend permite el origen del servidor de desarrollo", async () => {

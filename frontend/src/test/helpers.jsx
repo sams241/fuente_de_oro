@@ -1,4 +1,5 @@
 import { render } from "@testing-library/react";
+import { StrictMode } from "react";
 import { vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import App from "../App.jsx";
@@ -40,14 +41,15 @@ export function conSesion(extra = {}) {
   guardarSesion({ token: "token-de-prueba", expiraEn: Date.now() + 3600_000, usuario: "admin", ...extra });
 }
 
-export function renderizarApp(ruta = "/") {
-  return render(
+export function renderizarApp(ruta = "/", { estricto = false } = {}) {
+  const arbol = (
     <MemoryRouter initialEntries={[ruta]}>
       <AuthProvider>
         <App />
       </AuthProvider>
-    </MemoryRouter>,
+    </MemoryRouter>
   );
+  return render(estricto ? <StrictMode>{arbol}</StrictMode> : arbol);
 }
 
 // ---------- datos de ejemplo con la forma EXACTA de las respuestas del backend ----------
@@ -83,3 +85,9 @@ export const rutasNormales = (cambios = {}) => ({
   "GET /api/v1/reportes/ventas": ventasEjemplo(),
   ...cambios,
 });
+
+// ---------- catálogos ----------
+export const paginaDe = (items, total = items.length) => ({ items, total, limit: 20, offset: 0 });
+export const producto = (c = {}) => ({ id: 1, nombre: "Primera", descripcion: "Plátano de primera", activo: true, ...c });
+export const proveedor = (c = {}) => ({ id: 1, nombre: "Cosechas del Llano", telefono: "320 123 4567", direccion: "Vereda La Esperanza", activo: true, ...c });
+export const tienda = (c = {}) => ({ id: 1, nombre: "Tienda La Esquina", contacto: "Doña Marta", telefono: "601 555 1234", direccion: "Calle 1 # 2-3", activo: true, ...c });

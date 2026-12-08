@@ -42,13 +42,14 @@
 .campo { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e2); margin-bottom: var(--e4); }
 .campo label { font-weight: 700; }
 .campo__fila { display: flex; gap: var(--e2); align-items: stretch; }
-.campo input {
+.campo input, .campo textarea {
   flex: 1; min-width: 0; min-height: var(--toque); padding: 0 var(--e3);
   background: var(--superficie); border: 2px solid var(--borde-campo); border-radius: var(--radio-chico);
   font-size: 1rem; /* 16 px: evita que iOS haga zoom al enfocar */
 }
-.campo input:focus-visible { outline-offset: 0; border-color: var(--verde-700); }
-.campo--error input { border-color: var(--peligro-700); }
+.campo textarea { padding: var(--e3); resize: vertical; line-height: 1.4; }
+.campo input:focus-visible, .campo textarea:focus-visible { outline-offset: 0; border-color: var(--verde-700); }
+.campo--error input, .campo--error textarea { border-color: var(--peligro-700); }
 .campo__ayuda { color: var(--tinta-500); font-size: var(--texto-chico); }
 .campo__error { color: var(--peligro-800); font-size: var(--texto-chico); font-weight: 600; }
 
@@ -84,3 +85,17 @@
 .lista__item:first-child { border-top: 0; padding-top: 0; }
 .lista__item > div { display: grid; gap: var(--e1); }
 .lista__derecha { justify-items: end; text-align: right; }
+
+/* ---------- Filtro segmentado (radios) ---------- */
+.segmentado { display: flex; border: 2px solid var(--borde-campo); border-radius: var(--radio-chico); padding: 0; margin: 0; min-width: 0; overflow: hidden; background: var(--superficie); }
+.segmentado__opcion { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; min-height: calc(var(--toque) - 4px); padding: 0 var(--e3); font-weight: 700; color: var(--tinta-700); cursor: pointer; }
+.segmentado__opcion + .segmentado__opcion { border-left: 2px solid var(--borde-campo); }
+.segmentado__opcion input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.segmentado__opcion--activa { background: var(--verde-700); color: #fff; }
+.segmentado__opcion:focus-within { outline: 3px solid var(--oro-500); outline-offset: -3px; }
+
+/* ---------- Confirmación en la página ---------- */
+.confirmacion { display: grid; gap: var(--e3); padding: var(--e4); border: 2px solid var(--peligro-700); border-radius: var(--radio); background: var(--peligro-50); color: var(--peligro-800); }
+.confirmacion p { color: var(--tinta-900); }
+.confirmacion__acciones { display: grid; gap: var(--e3); }  /* apilados en el celular: ninguno se parte ni se corta */
+@media (min-width: 520px) { .confirmacion__acciones { grid-template-columns: 1fr 1fr; } }
